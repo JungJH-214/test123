@@ -30,9 +30,9 @@ import type { ErrorResponse } from '../model';
 // @ts-ignore
 import type { RosterResponse } from '../model';
 /**
- * DefaultApi - axios parameter creator
+ * RosterApi - axios parameter creator
  */
-export const DefaultApiAxiosParamCreator = function (configuration?: Configuration) {
+export const RosterApiAxiosParamCreator = function (configuration?: Configuration) {
     return {
         /**
          * 확정자만 수료 처리한다. 일부가 실패해도 나머지는 처리하고 실패 사유를 돌려준다. 회차 시작일(KST) 전에는 할 수 없다.
@@ -119,10 +119,10 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
 };
 
 /**
- * DefaultApi - functional programming interface
+ * RosterApi - functional programming interface
  */
-export const DefaultApiFp = function(configuration?: Configuration) {
-    const localVarAxiosParamCreator = DefaultApiAxiosParamCreator(configuration)
+export const RosterApiFp = function(configuration?: Configuration) {
+    const localVarAxiosParamCreator = RosterApiAxiosParamCreator(configuration)
     return {
         /**
          * 확정자만 수료 처리한다. 일부가 실패해도 나머지는 처리하고 실패 사유를 돌려준다. 회차 시작일(KST) 전에는 할 수 없다.
@@ -135,7 +135,7 @@ export const DefaultApiFp = function(configuration?: Configuration) {
         async complete(sessionId: number, completionRequest: CompletionRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<CompletionResponse>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.complete(sessionId, completionRequest, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['DefaultApi.complete']?.[localVarOperationServerIndex]?.url;
+            const localVarOperationServerBasePath = operationServerMap['RosterApi.complete']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -148,81 +148,81 @@ export const DefaultApiFp = function(configuration?: Configuration) {
         async getRoster(sessionId: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<RosterResponse>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.getRoster(sessionId, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['DefaultApi.getRoster']?.[localVarOperationServerIndex]?.url;
+            const localVarOperationServerBasePath = operationServerMap['RosterApi.getRoster']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
     }
 };
 
 /**
- * DefaultApi - factory interface
+ * RosterApi - factory interface
  */
-export const DefaultApiFactory = function (configuration?: Configuration, basePath?: string, axios?: AxiosInstance) {
-    const localVarFp = DefaultApiFp(configuration)
+export const RosterApiFactory = function (configuration?: Configuration, basePath?: string, axios?: AxiosInstance) {
+    const localVarFp = RosterApiFp(configuration)
     return {
         /**
          * 확정자만 수료 처리한다. 일부가 실패해도 나머지는 처리하고 실패 사유를 돌려준다. 회차 시작일(KST) 전에는 할 수 없다.
          * @summary 수료 처리
-         * @param {DefaultApiCompleteRequest} requestParameters Request parameters.
+         * @param {RosterApiCompleteRequest} requestParameters Request parameters.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        complete(requestParameters: DefaultApiCompleteRequest, options?: RawAxiosRequestConfig): AxiosPromise<CompletionResponse> {
+        complete(requestParameters: RosterApiCompleteRequest, options?: RawAxiosRequestConfig): AxiosPromise<CompletionResponse> {
             return localVarFp.complete(requestParameters.sessionId, requestParameters.completionRequest, options).then((request) => request(axios, basePath));
         },
         /**
          * 
          * @summary 회차 명단 조회 (확정자·대기자)
-         * @param {DefaultApiGetRosterRequest} requestParameters Request parameters.
+         * @param {RosterApiGetRosterRequest} requestParameters Request parameters.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getRoster(requestParameters: DefaultApiGetRosterRequest, options?: RawAxiosRequestConfig): AxiosPromise<RosterResponse> {
+        getRoster(requestParameters: RosterApiGetRosterRequest, options?: RawAxiosRequestConfig): AxiosPromise<RosterResponse> {
             return localVarFp.getRoster(requestParameters.sessionId, options).then((request) => request(axios, basePath));
         },
     };
 };
 
 /**
- * Request parameters for complete operation in DefaultApi.
+ * Request parameters for complete operation in RosterApi.
  */
-export interface DefaultApiCompleteRequest {
+export interface RosterApiCompleteRequest {
     readonly sessionId: number
 
     readonly completionRequest: CompletionRequest
 }
 
 /**
- * Request parameters for getRoster operation in DefaultApi.
+ * Request parameters for getRoster operation in RosterApi.
  */
-export interface DefaultApiGetRosterRequest {
+export interface RosterApiGetRosterRequest {
     readonly sessionId: number
 }
 
 /**
- * DefaultApi - object-oriented interface
+ * RosterApi - object-oriented interface
  */
-export class DefaultApi extends BaseAPI {
+export class RosterApi extends BaseAPI {
     /**
      * 확정자만 수료 처리한다. 일부가 실패해도 나머지는 처리하고 실패 사유를 돌려준다. 회차 시작일(KST) 전에는 할 수 없다.
      * @summary 수료 처리
-     * @param {DefaultApiCompleteRequest} requestParameters Request parameters.
+     * @param {RosterApiCompleteRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    public complete(requestParameters: DefaultApiCompleteRequest, options?: RawAxiosRequestConfig) {
-        return DefaultApiFp(this.configuration).complete(requestParameters.sessionId, requestParameters.completionRequest, options).then((request) => request(this.axios, this.basePath));
+    public complete(requestParameters: RosterApiCompleteRequest, options?: RawAxiosRequestConfig) {
+        return RosterApiFp(this.configuration).complete(requestParameters.sessionId, requestParameters.completionRequest, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
      * 
      * @summary 회차 명단 조회 (확정자·대기자)
-     * @param {DefaultApiGetRosterRequest} requestParameters Request parameters.
+     * @param {RosterApiGetRosterRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    public getRoster(requestParameters: DefaultApiGetRosterRequest, options?: RawAxiosRequestConfig) {
-        return DefaultApiFp(this.configuration).getRoster(requestParameters.sessionId, options).then((request) => request(this.axios, this.basePath));
+    public getRoster(requestParameters: RosterApiGetRosterRequest, options?: RawAxiosRequestConfig) {
+        return RosterApiFp(this.configuration).getRoster(requestParameters.sessionId, options).then((request) => request(this.axios, this.basePath));
     }
 }
 

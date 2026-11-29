@@ -57,10 +57,10 @@ const { status, data } = await apiInstance.closeCourse(
 ### HTTP response details
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
+|**404** | 과정이 없음 (COURSE_NOT_FOUND) |  -  |
+|**409** | Conflict |  -  |
 |**401** | 토큰 없음·무효 (UNAUTHORIZED) |  -  |
 |**400** | Bad Request |  -  |
-|**409** | Conflict |  -  |
-|**404** | 과정이 없음 (COURSE_NOT_FOUND) |  -  |
 |**403** | 관리자 권한 없음 (FORBIDDEN) |  -  |
 |**200** | 종료 성공 |  -  |
 
@@ -115,10 +115,10 @@ const { status, data } = await apiInstance.closeSession(
 ### HTTP response details
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
+|**404** | 과정 또는 회차가 없음 (COURSE_NOT_FOUND, SESSION_NOT_FOUND) |  -  |
+|**409** | Conflict |  -  |
 |**401** | 토큰 없음·무효 (UNAUTHORIZED) |  -  |
 |**400** | Bad Request |  -  |
-|**409** | Conflict |  -  |
-|**404** | 과정 또는 회차가 없음 (COURSE_NOT_FOUND, SESSION_NOT_FOUND) |  -  |
 |**403** | 관리자 권한 없음 (FORBIDDEN) |  -  |
 |**200** | 종료 성공 |  -  |
 
@@ -171,10 +171,10 @@ const { status, data } = await apiInstance.createCourse(
 ### HTTP response details
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
+|**404** | Not Found |  -  |
+|**409** | Conflict |  -  |
 |**401** | 토큰 없음·무효 (UNAUTHORIZED) |  -  |
 |**400** | 입력값 오류 (VALIDATION_FAILED, INVALID_REQUEST) |  -  |
-|**409** | Conflict |  -  |
-|**404** | Not Found |  -  |
 |**201** | 등록 성공 |  -  |
 |**403** | 관리자 권한 없음 (FORBIDDEN) |  -  |
 
@@ -230,10 +230,10 @@ const { status, data } = await apiInstance.createSession(
 ### HTTP response details
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
+|**404** | 과정이 없음 (COURSE_NOT_FOUND) |  -  |
+|**409** | 종료된 과정 (COURSE_CLOSED) |  -  |
 |**401** | 토큰 없음·무효 (UNAUTHORIZED) |  -  |
 |**400** | 입력값 오류 (VALIDATION_FAILED, INVALID_REQUEST) |  -  |
-|**409** | 종료된 과정 (COURSE_CLOSED) |  -  |
-|**404** | 과정이 없음 (COURSE_NOT_FOUND) |  -  |
 |**201** | 등록 성공 |  -  |
 |**403** | 관리자 권한 없음 (FORBIDDEN) |  -  |
 
@@ -289,10 +289,10 @@ const { status, data } = await apiInstance.updateCourse(
 ### HTTP response details
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
+|**404** | 과정이 없음 (COURSE_NOT_FOUND) |  -  |
+|**409** | 종료된 과정 (COURSE_CLOSED) |  -  |
 |**401** | 토큰 없음·무효 (UNAUTHORIZED) |  -  |
 |**400** | 입력값 오류 (VALIDATION_FAILED, INVALID_REQUEST) |  -  |
-|**409** | 종료된 과정 (COURSE_CLOSED) |  -  |
-|**404** | 과정이 없음 (COURSE_NOT_FOUND) |  -  |
 |**200** | 수정 성공 |  -  |
 |**403** | 관리자 권한 없음 (FORBIDDEN) |  -  |
 
@@ -351,10 +351,10 @@ const { status, data } = await apiInstance.updateSession(
 ### HTTP response details
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
+|**404** | 과정 또는 회차가 없음 (COURSE_NOT_FOUND, SESSION_NOT_FOUND) |  -  |
+|**409** | 종료된 회차 (SESSION_CLOSED) |  -  |
 |**401** | 토큰 없음·무효 (UNAUTHORIZED) |  -  |
 |**400** | 입력값 오류 (VALIDATION_FAILED, INVALID_REQUEST) |  -  |
-|**409** | 종료된 회차 (SESSION_CLOSED) |  -  |
-|**404** | 과정 또는 회차가 없음 (COURSE_NOT_FOUND, SESSION_NOT_FOUND) |  -  |
 |**200** | 수정 성공 |  -  |
 |**403** | 관리자 권한 없음 (FORBIDDEN) |  -  |
 

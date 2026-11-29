@@ -54,10 +54,10 @@ const { status, data } = await apiInstance.cancel(
 ### HTTP response details
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
+|**404** | 내 신청이 없음 (ENROLLMENT_NOT_FOUND) |  -  |
+|**409** | 이미 취소됨, 취소할 수 없는 상태, 취소 마감, 종료된 회차 (ENROLLMENT_ALREADY_CANCELLED, ENROLLMENT_NOT_CANCELLABLE, CANCEL_DEADLINE_PASSED, SESSION_CLOSED) |  -  |
 |**401** | 토큰이 없거나 올바르지 않음 (UNAUTHORIZED) |  -  |
 |**400** | 경로 값 형식 오류 (INVALID_REQUEST) |  -  |
-|**409** | 이미 취소됨, 취소할 수 없는 상태, 취소 마감, 종료된 회차 (ENROLLMENT_ALREADY_CANCELLED, ENROLLMENT_NOT_CANCELLABLE, CANCEL_DEADLINE_PASSED, SESSION_CLOSED) |  -  |
-|**404** | 내 신청이 없음 (ENROLLMENT_NOT_FOUND) |  -  |
 |**200** | 취소 성공 (status: CANCELLED) |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
@@ -108,10 +108,10 @@ const { status, data } = await apiInstance.enroll(
 ### HTTP response details
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
+|**404** | 회차가 없음 (SESSION_NOT_FOUND) |  -  |
+|**409** | 종료된 회차, 중복 신청, 정원·대기 마감 (SESSION_CLOSED, ENROLLMENT_DUPLICATE, SESSION_FULL) |  -  |
 |**401** | 토큰이 없거나 올바르지 않음 (UNAUTHORIZED) |  -  |
 |**400** | 경로 값 형식 오류 (INVALID_REQUEST) |  -  |
-|**409** | 종료된 회차, 중복 신청, 정원·대기 마감 (SESSION_CLOSED, ENROLLMENT_DUPLICATE, SESSION_FULL) |  -  |
-|**404** | 회차가 없음 (SESSION_NOT_FOUND) |  -  |
 |**201** | 신청 성공 (status: CONFIRMED, 또는 WAITING과 waitingNumber) |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
@@ -162,10 +162,10 @@ const { status, data } = await apiInstance.myEnrollments(
 ### HTTP response details
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
+|**404** | Not Found |  -  |
+|**409** | Conflict |  -  |
 |**401** | 토큰이 없거나 올바르지 않음 (UNAUTHORIZED) |  -  |
 |**400** | 상태 값 형식 오류 (INVALID_REQUEST) |  -  |
-|**409** | Conflict |  -  |
-|**404** | Not Found |  -  |
 |**200** | 조회 성공 |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
