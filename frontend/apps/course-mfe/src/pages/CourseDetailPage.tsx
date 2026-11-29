@@ -20,6 +20,7 @@ import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { EnrollButton } from '../enrollment/EnrollButton';
 import { useCourseDetail } from '../hooks/useCourseDetail';
+import { courseEditPath, rosterPath } from '../routes';
 
 const COURSE_STATUS_LABELS: Record<string, string> = {
   OPEN: '운영 중',
@@ -30,10 +31,6 @@ const SESSION_STATUS_LABELS: Record<string, string> = {
   OPEN: '모집 중',
   CLOSED: '종료',
 };
-
-/** 관리 화면 경로. 명단 화면은 Step 16(FR-08 화면)에서 만든다. */
-export const adminCoursePath = (courseId: number) => `/admin/courses/${courseId}`;
-export const adminRosterPath = (sessionId: number) => `/admin/sessions/${sessionId}/roster`;
 
 /**
  * 과정 상세와 회차 목록 화면 (FR-02). 서버 데이터는 useCourseDetail로만 가져온다.
@@ -88,7 +85,7 @@ export function CourseDetailPage() {
       <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
         {backButton}
         {isAdmin && data.id != null && (
-          <Button variant="outlined" component={RouterLink} to={adminCoursePath(data.id)} sx={{ mb: 2 }}>
+          <Button variant="outlined" component={RouterLink} to={courseEditPath(data.id)} sx={{ mb: 2 }}>
             과정 수정
           </Button>
         )}
@@ -174,7 +171,7 @@ export function CourseDetailPage() {
                     {isAdmin && (
                       <TableCell>
                         {session.id != null && (
-                          <Link component={RouterLink} to={adminRosterPath(session.id)}>
+                          <Link component={RouterLink} to={rosterPath(session.id)}>
                             명단
                           </Link>
                         )}

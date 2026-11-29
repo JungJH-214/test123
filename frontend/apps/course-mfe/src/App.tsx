@@ -1,6 +1,6 @@
 import { UserResponseRoleEnum } from '@eduhub/api-client';
 import { AppBar, Box, Button, Toolbar, Typography } from '@mui/material';
-import { Link as RouterLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { Link as RouterLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { LOGIN_PATH, LoginLocationState, useAuth } from './auth/AuthContext';
 import { LoginPage } from './auth/LoginPage';
 import { RequireAuth } from './auth/RequireAuth';
@@ -8,8 +8,22 @@ import { AdminRoutes } from './pages/admin/AdminApp';
 import { CourseDetailPage } from './pages/CourseDetailPage';
 import { CourseListPage } from './pages/CourseListPage';
 import { MyEnrollmentsPage } from './enrollment/MyEnrollmentsPage';
+import { RosterPage } from './enrollment/RosterPage';
+import { CourseFormPage } from './pages/CourseFormPage';
 
 export const MY_ENROLLMENTS_PATH = '/my/enrollments';
+
+/** 다른 과정으로 이동하면 입력 상태를 새로 시작하도록 key를 과정 ID로 둔다. */
+function CourseFormEditRoute() {
+  const { courseId } = useParams();
+  return <CourseFormPage key={courseId} />;
+}
+
+/** 다른 회차로 이동하면 선택·결과를 새로 시작하도록 key를 회차 ID로 둔다(다른 회차 사원을 수료 처리하지 않게). */
+function RosterRoute() {
+  const { sessionId } = useParams();
+  return <RosterPage key={sessionId} />;
+}
 
 export function App() {
   return (
@@ -24,6 +38,30 @@ export function App() {
           element={
             <RequireAuth>
               <MyEnrollmentsPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/admin/courses/new"
+          element={
+            <RequireAuth admin>
+              <CourseFormPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/admin/courses/:courseId/edit"
+          element={
+            <RequireAuth admin>
+              <CourseFormEditRoute />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/admin/sessions/:sessionId/roster"
+          element={
+            <RequireAuth admin>
+              <RosterRoute />
             </RequireAuth>
           }
         />
