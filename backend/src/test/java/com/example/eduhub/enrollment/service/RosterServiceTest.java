@@ -11,9 +11,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import com.example.corp.common.error.BizException;
 import com.example.eduhub.course.domain.Course;
 import com.example.eduhub.course.domain.CourseSession;
-import com.example.eduhub.course.exception.SessionNotFoundException;
+import com.example.eduhub.course.exception.CourseErrorCode;
 import com.example.eduhub.course.repository.CourseSessionRepository;
 import com.example.eduhub.enrollment.domain.Enrollment;
 import com.example.eduhub.enrollment.domain.EnrollmentStatus;
@@ -22,7 +23,7 @@ import com.example.eduhub.enrollment.dto.CompletionFailureReason;
 import com.example.eduhub.enrollment.dto.CompletionResponse;
 import com.example.eduhub.enrollment.dto.RosterEntry;
 import com.example.eduhub.enrollment.dto.RosterResponse;
-import com.example.eduhub.enrollment.exception.SessionNotStartedException;
+import com.example.eduhub.enrollment.exception.EnrollmentErrorCode;
 import com.example.eduhub.enrollment.repository.EnrollmentRepository;
 import com.example.eduhub.enrollment.repository.RosterRow;
 import java.time.Clock;
@@ -146,7 +147,8 @@ class RosterServiceTest {
     given(courseSessionRepository.findById(SESSION_ID)).willReturn(Optional.empty());
 
     assertThatThrownBy(() -> service.getRoster(SESSION_ID))
-        .isInstanceOf(SessionNotFoundException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", CourseErrorCode.SESSION_NOT_FOUND);
     verifyNoInteractions(enrollmentRepository);
   }
 
@@ -214,8 +216,8 @@ class RosterServiceTest {
     givenLockedSession();
 
     assertThatThrownBy(() -> service.complete(SESSION_ID, Collections.singletonList(1L)))
-        .isInstanceOf(SessionNotStartedException.class)
-        .hasFieldOrPropertyWithValue("code", "SESSION_NOT_STARTED");
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", EnrollmentErrorCode.SESSION_NOT_STARTED);
     verifyNoInteractions(enrollmentRepository);
   }
 
@@ -249,7 +251,8 @@ class RosterServiceTest {
     givenLockedSession();
 
     assertThatThrownBy(() -> service.complete(SESSION_ID, Collections.singletonList(1L)))
-        .isInstanceOf(SessionNotStartedException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", EnrollmentErrorCode.SESSION_NOT_STARTED);
     verifyNoInteractions(enrollmentRepository);
   }
 
@@ -258,7 +261,8 @@ class RosterServiceTest {
     given(courseSessionRepository.findByIdForUpdate(SESSION_ID)).willReturn(Optional.empty());
 
     assertThatThrownBy(() -> service.complete(SESSION_ID, Collections.singletonList(1L)))
-        .isInstanceOf(SessionNotFoundException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", CourseErrorCode.SESSION_NOT_FOUND);
     verify(courseSessionRepository, never()).findById(any());
     verifyNoInteractions(enrollmentRepository);
   }

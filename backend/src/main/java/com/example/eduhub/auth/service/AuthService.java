@@ -1,12 +1,12 @@
 package com.example.eduhub.auth.service;
 
+import com.example.corp.common.error.BizException;
 import com.example.eduhub.auth.domain.Employee;
 import com.example.eduhub.auth.dto.LoginRequest;
 import com.example.eduhub.auth.dto.LoginResponse;
 import com.example.eduhub.auth.dto.UserResponse;
-import com.example.eduhub.auth.exception.InvalidCredentialsException;
+import com.example.eduhub.auth.exception.AuthErrorCode;
 import com.example.eduhub.auth.repository.EmployeeRepository;
-import com.example.eduhub.common.error.UnauthorizedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,10 +38,10 @@ public class AuthService {
     Employee employee = employeeRepository.findByEmployeeNo(request.getEmployeeNo()).orElse(null);
     if (employee == null) {
       passwordEncoder.matches(request.getPassword(), dummyHash);
-      throw new InvalidCredentialsException();
+      throw new BizException(AuthErrorCode.INVALID_CREDENTIALS);
     }
     if (!passwordEncoder.matches(request.getPassword(), employee.getPasswordHash())) {
-      throw new InvalidCredentialsException();
+      throw new BizException(AuthErrorCode.INVALID_CREDENTIALS);
     }
     JwtIssuer.IssuedToken issued = jwtIssuer.issue(employee);
     return LoginResponse.of(
@@ -52,6 +52,6 @@ public class AuthService {
     return employeeRepository
         .findById(employeeId)
         .map(UserResponse::from)
-        .orElseThrow(() -> new UnauthorizedException("UNAUTHORIZED", "사용자를 찾을 수 없습니다."));
+        .orElseThrow(() -> new BizException(AuthErrorCode.UNAUTHORIZED));
   }
 }

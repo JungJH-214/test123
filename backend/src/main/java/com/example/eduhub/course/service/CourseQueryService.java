@@ -3,13 +3,14 @@ package com.example.eduhub.course.service;
 import static com.example.eduhub.course.repository.CourseSpecifications.categoryEquals;
 import static com.example.eduhub.course.repository.CourseSpecifications.titleContains;
 
+import com.example.corp.common.error.BizException;
 import com.example.eduhub.common.dto.PageResponse;
 import com.example.eduhub.course.domain.Course;
 import com.example.eduhub.course.domain.CourseSession;
 import com.example.eduhub.course.dto.CourseDetailResponse;
 import com.example.eduhub.course.dto.CourseSummaryResponse;
 import com.example.eduhub.course.dto.SessionResponse;
-import com.example.eduhub.course.exception.CourseNotFoundException;
+import com.example.eduhub.course.exception.CourseErrorCode;
 import com.example.eduhub.course.repository.CourseRepository;
 import com.example.eduhub.course.repository.CourseSessionRepository;
 import java.util.List;
@@ -43,7 +44,7 @@ public class CourseQueryService {
     Course course =
         courseRepository
             .findById(courseId)
-            .orElseThrow(() -> new CourseNotFoundException(courseId));
+            .orElseThrow(() -> new BizException(CourseErrorCode.COURSE_NOT_FOUND));
     List<CourseSession> sessions =
         courseSessionRepository.findByCourseIdOrderByStartDateAsc(courseId);
     Map<Long, Long> seatsTaken =

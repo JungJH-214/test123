@@ -3,10 +3,10 @@ package com.example.eduhub.enrollment.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.corp.common.error.BizException;
 import com.example.eduhub.course.domain.Course;
 import com.example.eduhub.course.domain.CourseSession;
-import com.example.eduhub.enrollment.exception.EnrollmentAlreadyCancelledException;
-import com.example.eduhub.enrollment.exception.EnrollmentNotCancellableException;
+import com.example.eduhub.enrollment.exception.EnrollmentErrorCode;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 
@@ -65,9 +65,8 @@ class EnrollmentTest {
     Enrollment e = enrollment(EnrollmentStatus.CANCELLED);
 
     assertThatThrownBy(e::cancel)
-        .isInstanceOf(EnrollmentAlreadyCancelledException.class)
-        .extracting("code")
-        .isEqualTo("ENROLLMENT_ALREADY_CANCELLED");
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", EnrollmentErrorCode.ENROLLMENT_ALREADY_CANCELLED);
     assertThat(e.getStatus()).isEqualTo(EnrollmentStatus.CANCELLED);
   }
 
@@ -102,9 +101,8 @@ class EnrollmentTest {
     Enrollment e = enrollment(EnrollmentStatus.COMPLETED);
 
     assertThatThrownBy(e::cancel)
-        .isInstanceOf(EnrollmentNotCancellableException.class)
-        .extracting("code")
-        .isEqualTo("ENROLLMENT_NOT_CANCELLABLE");
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", EnrollmentErrorCode.ENROLLMENT_NOT_CANCELLABLE);
     assertThat(e.getStatus()).isEqualTo(EnrollmentStatus.COMPLETED);
   }
 }

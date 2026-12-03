@@ -1,8 +1,9 @@
 package com.example.eduhub.enrollment.service;
 
+import com.example.corp.common.error.BizException;
 import com.example.eduhub.common.time.BusinessTime;
 import com.example.eduhub.course.domain.CourseSession;
-import com.example.eduhub.course.exception.SessionNotFoundException;
+import com.example.eduhub.course.exception.CourseErrorCode;
 import com.example.eduhub.course.repository.CourseSessionRepository;
 import com.example.eduhub.enrollment.domain.Enrollment;
 import com.example.eduhub.enrollment.domain.EnrollmentStatus;
@@ -11,7 +12,7 @@ import com.example.eduhub.enrollment.dto.CompletionFailureReason;
 import com.example.eduhub.enrollment.dto.CompletionResponse;
 import com.example.eduhub.enrollment.dto.RosterEntry;
 import com.example.eduhub.enrollment.dto.RosterResponse;
-import com.example.eduhub.enrollment.exception.SessionNotStartedException;
+import com.example.eduhub.enrollment.exception.EnrollmentErrorCode;
 import com.example.eduhub.enrollment.repository.EnrollmentRepository;
 import com.example.eduhub.enrollment.repository.RosterRow;
 import java.time.Clock;
@@ -53,7 +54,7 @@ public class RosterService {
     CourseSession session =
         courseSessionRepository
             .findById(sessionId)
-            .orElseThrow(() -> new SessionNotFoundException(sessionId));
+            .orElseThrow(() -> new BizException(CourseErrorCode.SESSION_NOT_FOUND));
     String courseTitle = session.getCourse().getTitle();
 
     List<RosterEntry> confirmed = new ArrayList<>();
@@ -79,10 +80,10 @@ public class RosterService {
     CourseSession session =
         courseSessionRepository
             .findByIdForUpdate(sessionId)
-            .orElseThrow(() -> new SessionNotFoundException(sessionId));
+            .orElseThrow(() -> new BizException(CourseErrorCode.SESSION_NOT_FOUND));
     LocalDate today = LocalDate.now(clock.withZone(BusinessTime.ZONE));
     if (today.isBefore(session.getStartDate())) {
-      throw new SessionNotStartedException(sessionId);
+      throw new BizException(EnrollmentErrorCode.SESSION_NOT_STARTED);
     }
 
     LinkedHashSet<Long> requested = new LinkedHashSet<>(employeeIds);
