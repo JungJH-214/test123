@@ -106,7 +106,8 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           if (-not $env:EDUHUB_WEB_ROOT) { throw 'staging Environment variable EDUHUB_WEB_ROOT is not set.' }
-          $apps = @($env:APPS | ConvertFrom-Json)
+          # PowerShell 5.1 ConvertFrom-Json returns a JSON array as one object; ForEach-Object unrolls it
+          $apps = @($env:APPS | ConvertFrom-Json | ForEach-Object { $_ })
           $script = Join-Path $env:GITHUB_WORKSPACE 'scripts\deploy-frontend.ps1'
           if ($env:ROLLBACK -eq 'true') {
             [array]::Reverse($apps)
