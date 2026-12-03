@@ -1,5 +1,9 @@
 # 스테이징 서버. 접속 정보와 비밀은 환경 변수로만 받는다 (기본값 없음 → 빠지면 기동 실패)
 # 값은 스테이징 PC의 config\application.properties 또는 GitHub Environment(staging) 시크릿에서 온다
+# 같은 PC에서 로컬 개발 서버(8080)와 함께 돌 수 있게 포트를 나눈다. deploy-backend.ps1의 HealthUrl과 맞춘다
+server:
+  port: ${SERVER_PORT:8081}
+
 spring:
   datasource:
     url: ${DB_URL}

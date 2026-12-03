@@ -52,7 +52,7 @@ PC에서 스크립트를 직접 돌릴 때는 **관리자 PowerShell**에서, �
 - **명령:** 입력 `rollback` 끄고 `version` 비움 → 이 커밋을 빌드해 배포
 - **확인:** 잡 로그 마지막 줄 `배포 완료: eduhub-<SHA12>.jar`, PC에서
   ```powershell
-  Invoke-WebRequest http://localhost:8080/api/health -UseBasicParsing; Get-Content C:\eduhub\current.txt
+  Invoke-WebRequest http://localhost:8081/api/health -UseBasicParsing; Get-Content C:\eduhub\current.txt
   ```
 - **실패하면:**
   - `환경 변수가 없습니다` → 6절 위치의 시크릿 이름 확인. 앱은 멈추지 않았다
