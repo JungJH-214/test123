@@ -277,3 +277,5 @@ export function RosterPage() {
     </Box>
   );
 }
+
+export default RosterPage;

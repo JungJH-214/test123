@@ -1,9 +1,8 @@
 import { Alert, Box, Button, CircularProgress, Paper, Stack, TextField, Typography } from '@mui/material';
-import { isAxiosError } from 'axios';
 import { FormEvent, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { toErrorMessage } from '../api/errorMessage';
-import { LOGIN_PATH, LoginLocationState, useAuth } from './AuthContext';
+import { toErrorMessage, toErrorStatus } from '@eduhub/api-client';
+import { LOGIN_PATH, LoginLocationState, useAuth } from '../auth/AuthContext';
 
 export const INVALID_CREDENTIALS_MESSAGE = '사번 또는 비밀번호가 올바르지 않습니다.';
 
@@ -52,7 +51,7 @@ export function LoginPage() {
       await login(employeeNo.trim(), password);
       navigate(target, { replace: true });
     } catch (e) {
-      setError(isAxiosError(e) && e.response?.status === 401 ? INVALID_CREDENTIALS_MESSAGE : toErrorMessage(e));
+      setError(toErrorStatus(e) === 401 ? INVALID_CREDENTIALS_MESSAGE : toErrorMessage(e));
       setSubmitting(false);
     }
   };

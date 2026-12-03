@@ -445,3 +445,5 @@ function CourseEditForm({ courseId }: { courseId: number }) {
     </Box>
   );
 }
+
+export default CourseFormPage;

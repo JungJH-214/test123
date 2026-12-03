@@ -125,3 +125,5 @@ export function AdminCourseListPage() {
     </Box>
   );
 }
+
+export default AdminCourseListPage;

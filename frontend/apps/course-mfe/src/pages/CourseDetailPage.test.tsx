@@ -1,21 +1,16 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CourseDetailResponse, UserResponse } from '@eduhub/api-client';
-import { useAuth, type AuthContextValue } from '../auth/AuthContext';
+import { tokenStore, type CourseDetailResponse, type SessionResponse, type UserResponse } from '@eduhub/api-client';
+import type { ReactNode } from 'react';
 import { useCourseDetail, type UseCourseDetailResult } from '../hooks/useCourseDetail';
 import { CourseDetailPage } from './CourseDetailPage';
 
 vi.mock('../hooks/useCourseDetail', () => ({
   useCourseDetail: vi.fn(),
 }));
-vi.mock('../auth/AuthContext', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../auth/AuthContext')>()),
-  useAuth: vi.fn(),
-}));
 
 const mockedUseCourseDetail = vi.mocked(useCourseDetail);
-const mockedUseAuth = vi.mocked(useAuth);
 
 const base: UseCourseDetailResult = { data: null, loading: false, error: null, notFound: false, reload: vi.fn() };
 
@@ -31,16 +26,30 @@ const COURSE: CourseDetailResponse = {
   ],
 };
 
+// 로그인 상태는 셸이 공유 토큰 저장소에 남긴다. 테스트도 같은 저장소에 넣어 흉내 낸다.
 function givenUser(user: UserResponse | null) {
-  mockedUseAuth.mockReturnValue({ user, initializing: false, expired: false } as AuthContextValue);
+  if (user) {
+    tokenStore.save('test-token', user);
+  } else {
+    tokenStore.clear();
+  }
 }
 
-function renderAt(path: string) {
+type RenderSessionAction = (session: SessionResponse, onChanged: () => void) => ReactNode;
+
+// 셸이 넘기는 신청 버튼 대신 회차 id를 단 가짜 버튼을 그린다.
+const fakeAction: RenderSessionAction = (session, onChanged) => (
+  <button type="button" onClick={onChanged}>
+    신청-{session.id}
+  </button>
+);
+
+function renderAt(path: string, renderSessionAction?: RenderSessionAction) {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/" element={<div>목록 화면</div>} />
-        <Route path="/courses/:courseId" element={<CourseDetailPage />} />
+        <Route path="/courses/:courseId" element={<CourseDetailPage renderSessionAction={renderSessionAction} />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -78,24 +87,37 @@ describe('CourseDetailPage', () => {
     expect(within(rows[2]).getByText('종료')).toBeInTheDocument();
   });
 
-  it('운영 중 과정의 모집 중 회차에만 신청 버튼을 두고, 로그인 전이면 로그인 후 신청을 보여 준다', () => {
+  it('운영 중 과정의 모집 중 회차에만 셸이 넘긴 동작을 그리고, 동작이 회차 정보를 바꾸면 다시 불러온다', () => {
+    const reload = vi.fn();
+    mockedUseCourseDetail.mockReturnValue({ ...base, data: COURSE, reload });
+
+    renderAt('/courses/1', fakeAction);
+
+    expect(screen.getByRole('columnheader', { name: '신청' })).toBeInTheDocument();
+    const rows = within(screen.getByRole('table', { name: '회차 목록' })).getAllByRole('row');
+    fireEvent.click(within(rows[1]).getByRole('button', { name: '신청-10' }));
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(within(rows[2]).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(rows[2]).getByText('-')).toBeInTheDocument();
+  });
+
+  it('셸이 동작을 넘기지 않으면(단독 실행) 신청 칸을 그리지 않는다', () => {
     mockedUseCourseDetail.mockReturnValue({ ...base, data: COURSE });
 
     renderAt('/courses/1');
 
-    const rows = within(screen.getByRole('table', { name: '회차 목록' })).getAllByRole('row');
-    expect(within(rows[1]).getByRole('link', { name: '로그인 후 신청' })).toHaveAttribute('href', '/login');
-    expect(within(rows[2]).queryByRole('link', { name: '로그인 후 신청' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: '신청' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /신청/ })).not.toBeInTheDocument();
   });
 
   it('종료된 과정이면 종료 표시를 하고 신청 버튼을 두지 않는다', () => {
     mockedUseCourseDetail.mockReturnValue({ ...base, data: { ...COURSE, status: 'CLOSED' } });
 
-    renderAt('/courses/1');
+    renderAt('/courses/1', fakeAction);
 
     expect(screen.getByText('종료된 과정입니다. 신청할 수 없습니다.')).toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: '신청' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: '로그인 후 신청' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /신청-/ })).not.toBeInTheDocument();
   });
 
   it('관리자에게는 과정 수정 버튼과 회차별 명단 링크를 보여 준다', () => {
@@ -120,7 +142,6 @@ describe('CourseDetailPage', () => {
 
     expect(screen.queryByRole('link', { name: '과정 수정' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: '명단' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '신청' })).toBeInTheDocument();
   });
 
   it('회차가 없으면 안내를 보여 준다', () => {

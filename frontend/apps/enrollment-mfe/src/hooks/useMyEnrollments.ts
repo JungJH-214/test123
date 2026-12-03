@@ -1,6 +1,6 @@
 import type { MyEnrollmentResponse, MyEnrollmentsStatusEnum } from '@eduhub/api-client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { enrollmentApi } from '../api/clients';
+import { enrollmentApi } from '@eduhub/api-client';
 
 export interface UseMyEnrollmentsResult {
   data: MyEnrollmentResponse[] | null;

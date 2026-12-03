@@ -1,24 +1,25 @@
-import type { UserResponse } from '@eduhub/api-client';
+import { enrollmentApi, tokenStore, type UserResponse } from '@eduhub/api-client';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { enrollmentApi } from '../api/clients';
-import { useAuth, type AuthContextValue, type LoginLocationState } from '../auth/AuthContext';
-import { EnrollButton } from './EnrollButton';
+import { EnrollButton, type LoginLocationState } from './EnrollButton';
 
-vi.mock('../api/clients', () => ({
+// API 호출만 가짜로 바꾸고, 토큰 저장소 등 나머지는 실제 @eduhub/api-client를 쓴다.
+vi.mock('@eduhub/api-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@eduhub/api-client')>()),
   enrollmentApi: { enroll: vi.fn() },
-}));
-vi.mock('../auth/AuthContext', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../auth/AuthContext')>()),
-  useAuth: vi.fn(),
 }));
 
 const enroll = vi.mocked(enrollmentApi.enroll);
 const EMPLOYEE: UserResponse = { id: 1, employeeNo: 'E0001', name: '사원1', role: 'EMPLOYEE' };
 
+// 로그인 상태는 셸이 공유 토큰 저장소에 남긴다. 테스트도 같은 저장소에 넣어 흉내 낸다.
 function givenUser(user: UserResponse | null) {
-  vi.mocked(useAuth).mockReturnValue({ user, initializing: false, expired: false } as AuthContextValue);
+  if (user) {
+    tokenStore.save('test-token', user);
+  } else {
+    tokenStore.clear();
+  }
 }
 
 /** 로그인 화면으로 넘어갔을 때 돌아올 곳(state.from)을 찍는다. */

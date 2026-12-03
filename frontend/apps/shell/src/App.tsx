@@ -1,17 +1,45 @@
 import { UserResponseRoleEnum } from '@eduhub/api-client';
-import { AppBar, Box, Button, Toolbar, Typography } from '@mui/material';
-import { Link as RouterLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { AppBar, Box, Button, CircularProgress, Toolbar, Typography } from '@mui/material';
+import { lazy } from 'react';
+import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { LOGIN_PATH, LoginLocationState, useAuth } from './auth/AuthContext';
-import { LoginPage } from './auth/LoginPage';
 import { RequireAuth } from './auth/RequireAuth';
-import { AdminRoutes } from './pages/admin/AdminApp';
-import { CourseDetailPage } from './pages/CourseDetailPage';
-import { CourseListPage } from './pages/CourseListPage';
-import { MyEnrollmentsPage } from './enrollment/MyEnrollmentsPage';
-import { RosterPage } from './enrollment/RosterPage';
-import { CourseFormPage } from './pages/CourseFormPage';
+import { RemoteBoundary } from './components/RemoteBoundary';
+import { LoginPage } from './pages/LoginPage';
+
+// 원격 화면 (Module Federation). 원격 앱이 꺼져 있으면 RemoteBoundary가 안내를 보여 준다.
+const CourseListPage = lazy(() => import('courseMfe/CourseListPage').then((m) => ({ default: m.CourseListPage })));
+const CourseDetailPage = lazy(() => import('courseMfe/CourseDetailPage'));
+const CourseFormPage = lazy(() => import('courseMfe/CourseFormPage'));
+const AdminCourseListPage = lazy(() => import('courseMfe/AdminCourseListPage'));
+const EnrollButton = lazy(() => import('enrollmentMfe/EnrollButton'));
+const MyEnrollmentsPage = lazy(() => import('enrollmentMfe/MyEnrollmentsPage'));
+const RosterPage = lazy(() => import('enrollmentMfe/RosterPage'));
 
 export const MY_ENROLLMENTS_PATH = '/my/enrollments';
+
+const COURSE = '과정 앱(course-mfe)';
+const ENROLLMENT = '신청 앱(enrollment-mfe)';
+
+/** 신청 버튼 자리의 작은 로딩 표시. */
+const BUTTON_FALLBACK = <CircularProgress size={20} aria-label="신청 버튼을 불러오는 중" />;
+
+/** 과정 상세에 회차별 신청 버튼(enrollment-mfe)을 조립한다. 신청하면 상세를 다시 불러온다. */
+function CourseDetailRoute() {
+  return (
+    <RemoteBoundary name={COURSE}>
+      <CourseDetailPage
+        renderSessionAction={(session, onChanged) =>
+          session.id == null ? null : (
+            <RemoteBoundary name={ENROLLMENT} fallback={BUTTON_FALLBACK}>
+              <EnrollButton sessionId={session.id} onEnrolled={onChanged} />
+            </RemoteBoundary>
+          )
+        }
+      />
+    </RemoteBoundary>
+  );
+}
 
 /** 다른 과정으로 이동하면 입력 상태를 새로 시작하도록 key를 과정 ID로 둔다. */
 function CourseFormEditRoute() {
@@ -25,19 +53,44 @@ function RosterRoute() {
   return <RosterPage key={sessionId} />;
 }
 
+/** 예전 관리 주소 /admin/courses/:id → 과정 수정 화면. */
+function LegacyAdminCourseRedirect() {
+  const id = Number(useParams().courseId);
+  return <Navigate to={Number.isInteger(id) && id > 0 ? `/admin/courses/${id}/edit` : '/admin'} replace />;
+}
+
 export function App() {
   return (
     <>
       <TopBar />
       <Routes>
-        <Route path="/" element={<CourseListPage />} />
-        <Route path="/courses/:courseId" element={<CourseDetailPage />} />
+        <Route
+          path="/"
+          element={
+            <RemoteBoundary name={COURSE}>
+              <CourseListPage />
+            </RemoteBoundary>
+          }
+        />
+        <Route path="/courses/:courseId" element={<CourseDetailRoute />} />
         <Route path={LOGIN_PATH} element={<LoginPage />} />
         <Route
           path={MY_ENROLLMENTS_PATH}
           element={
             <RequireAuth>
-              <MyEnrollmentsPage />
+              <RemoteBoundary name={ENROLLMENT}>
+                <MyEnrollmentsPage />
+              </RemoteBoundary>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/admin"
+          element={
+            <RequireAuth admin>
+              <RemoteBoundary name={COURSE}>
+                <AdminCourseListPage />
+              </RemoteBoundary>
             </RequireAuth>
           }
         />
@@ -45,7 +98,9 @@ export function App() {
           path="/admin/courses/new"
           element={
             <RequireAuth admin>
-              <CourseFormPage />
+              <RemoteBoundary name={COURSE}>
+                <CourseFormPage />
+              </RemoteBoundary>
             </RequireAuth>
           }
         />
@@ -53,7 +108,17 @@ export function App() {
           path="/admin/courses/:courseId/edit"
           element={
             <RequireAuth admin>
-              <CourseFormEditRoute />
+              <RemoteBoundary name={COURSE}>
+                <CourseFormEditRoute />
+              </RemoteBoundary>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/admin/courses/:courseId"
+          element={
+            <RequireAuth admin>
+              <LegacyAdminCourseRedirect />
             </RequireAuth>
           }
         />
@@ -61,15 +126,9 @@ export function App() {
           path="/admin/sessions/:sessionId/roster"
           element={
             <RequireAuth admin>
-              <RosterRoute />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/admin/*"
-          element={
-            <RequireAuth admin>
-              <AdminRoutes />
+              <RemoteBoundary name={ENROLLMENT}>
+                <RosterRoute />
+              </RemoteBoundary>
             </RequireAuth>
           }
         />

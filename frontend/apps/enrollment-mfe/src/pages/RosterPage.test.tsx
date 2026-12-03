@@ -1,11 +1,11 @@
-import type { RosterResponse } from '@eduhub/api-client';
+import { rosterApi, type RosterResponse } from '@eduhub/api-client';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { rosterApi } from '../api/clients';
 import { RosterPage } from './RosterPage';
 
-vi.mock('../api/clients', () => ({
+vi.mock('@eduhub/api-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@eduhub/api-client')>()),
   rosterApi: { getRoster: vi.fn(), complete: vi.fn() },
 }));
 

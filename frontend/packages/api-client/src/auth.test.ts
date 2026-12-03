@@ -1,7 +1,7 @@
-import type { UserResponse } from '@eduhub/api-client';
+import type { UserResponse } from './generated';
 import { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { http, tokenStore, UNAUTHORIZED_EVENT } from './http';
+import { http, tokenStore, UNAUTHORIZED_EVENT } from './auth';
 
 const USER: UserResponse = { id: 1, employeeNo: 'E0001', name: '사원1', role: 'EMPLOYEE' };
 
