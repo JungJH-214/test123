@@ -7,7 +7,7 @@ All URIs are relative to *http://localhost:8080*
 |[**health**](#health) | **GET** /api/health | 서버 상태 확인|
 
 # **health**
-> HealthResponse health()
+> ApiResponseHealthResponse health()
 
 서버가 요청을 받을 수 있으면 UP을 반환한다.
 
@@ -31,7 +31,7 @@ This endpoint does not have any parameters.
 
 ### Return type
 
-**HealthResponse**
+**ApiResponseHealthResponse**
 
 ### Authorization
 
@@ -46,9 +46,6 @@ No authorization required
 ### HTTP response details
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
-|**404** | Not Found |  -  |
-|**409** | Conflict |  -  |
-|**401** | Unauthorized |  -  |
 |**400** | Bad Request |  -  |
 |**200** | OK |  -  |
 

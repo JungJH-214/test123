@@ -22,13 +22,15 @@ import { DUMMY_BASE_URL, assertParamExists, setApiKeyToObject, setBasicAuthToObj
 // @ts-ignore
 import { BASE_PATH, COLLECTION_FORMATS, type RequestArgs, BaseAPI, RequiredError, operationServerMap } from '../base';
 // @ts-ignore
+import type { ApiResponse } from '../model';
+// @ts-ignore
+import type { ApiResponseCompletionResponse } from '../model';
+// @ts-ignore
+import type { ApiResponseRosterResponse } from '../model';
+// @ts-ignore
+import type { ApiResponseVoid } from '../model';
+// @ts-ignore
 import type { CompletionRequest } from '../model';
-// @ts-ignore
-import type { CompletionResponse } from '../model';
-// @ts-ignore
-import type { ErrorResponse } from '../model';
-// @ts-ignore
-import type { RosterResponse } from '../model';
 /**
  * RosterApi - axios parameter creator
  */
@@ -132,7 +134,7 @@ export const RosterApiFp = function(configuration?: Configuration) {
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async complete(sessionId: number, completionRequest: CompletionRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<CompletionResponse>> {
+        async complete(sessionId: number, completionRequest: CompletionRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ApiResponseCompletionResponse>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.complete(sessionId, completionRequest, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['RosterApi.complete']?.[localVarOperationServerIndex]?.url;
@@ -145,7 +147,7 @@ export const RosterApiFp = function(configuration?: Configuration) {
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async getRoster(sessionId: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<RosterResponse>> {
+        async getRoster(sessionId: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ApiResponseRosterResponse>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.getRoster(sessionId, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['RosterApi.getRoster']?.[localVarOperationServerIndex]?.url;
@@ -167,7 +169,7 @@ export const RosterApiFactory = function (configuration?: Configuration, basePat
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        complete(requestParameters: RosterApiCompleteRequest, options?: RawAxiosRequestConfig): AxiosPromise<CompletionResponse> {
+        complete(requestParameters: RosterApiCompleteRequest, options?: RawAxiosRequestConfig): AxiosPromise<ApiResponseCompletionResponse> {
             return localVarFp.complete(requestParameters.sessionId, requestParameters.completionRequest, options).then((request) => request(axios, basePath));
         },
         /**
@@ -177,7 +179,7 @@ export const RosterApiFactory = function (configuration?: Configuration, basePat
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getRoster(requestParameters: RosterApiGetRosterRequest, options?: RawAxiosRequestConfig): AxiosPromise<RosterResponse> {
+        getRoster(requestParameters: RosterApiGetRosterRequest, options?: RawAxiosRequestConfig): AxiosPromise<ApiResponseRosterResponse> {
             return localVarFp.getRoster(requestParameters.sessionId, options).then((request) => request(axios, basePath));
         },
     };
