@@ -1,4 +1,4 @@
-# DefaultApi
+# RosterApi
 
 All URIs are relative to *http://localhost:8080*
 
@@ -16,13 +16,13 @@ All URIs are relative to *http://localhost:8080*
 
 ```typescript
 import {
-    DefaultApi,
+    RosterApi,
     Configuration,
     CompletionRequest
 } from './api';
 
 const configuration = new Configuration();
-const apiInstance = new DefaultApi(configuration);
+const apiInstance = new RosterApi(configuration);
 
 let sessionId: number; // (default to undefined)
 let completionRequest: CompletionRequest; //
@@ -58,10 +58,10 @@ const { status, data } = await apiInstance.complete(
 ### HTTP response details
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
+|**404** | 회차가 없음 (SESSION_NOT_FOUND) |  -  |
+|**409** | 회차가 아직 시작되지 않음 (SESSION_NOT_STARTED) |  -  |
 |**401** | 토큰이 없거나 올바르지 않음 (UNAUTHORIZED) |  -  |
 |**400** | 임직원 ID 목록이 비었거나 형식이 올바르지 않음 (VALIDATION_FAILED, INVALID_REQUEST) |  -  |
-|**409** | 회차가 아직 시작되지 않음 (SESSION_NOT_STARTED) |  -  |
-|**404** | 회차가 없음 (SESSION_NOT_FOUND) |  -  |
 |**200** | 처리 결과 (수료된 ID와 실패 사유) |  -  |
 |**403** | 관리자가 아님 (FORBIDDEN) |  -  |
 
@@ -75,12 +75,12 @@ const { status, data } = await apiInstance.complete(
 
 ```typescript
 import {
-    DefaultApi,
+    RosterApi,
     Configuration
 } from './api';
 
 const configuration = new Configuration();
-const apiInstance = new DefaultApi(configuration);
+const apiInstance = new RosterApi(configuration);
 
 let sessionId: number; // (default to undefined)
 
@@ -113,10 +113,10 @@ const { status, data } = await apiInstance.getRoster(
 ### HTTP response details
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
+|**404** | 회차가 없음 (SESSION_NOT_FOUND) |  -  |
+|**409** | Conflict |  -  |
 |**401** | 토큰이 없거나 올바르지 않음 (UNAUTHORIZED) |  -  |
 |**400** | Bad Request |  -  |
-|**409** | Conflict |  -  |
-|**404** | 회차가 없음 (SESSION_NOT_FOUND) |  -  |
 |**403** | 관리자가 아님 (FORBIDDEN) |  -  |
 |**200** | 명단 (확정자, 대기자와 대기 순번) |  -  |
 

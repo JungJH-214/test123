@@ -46,10 +46,10 @@ No authorization required
 ### HTTP response details
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
+|**404** | Not Found |  -  |
+|**409** | Conflict |  -  |
 |**401** | Unauthorized |  -  |
 |**400** | Bad Request |  -  |
-|**409** | Conflict |  -  |
-|**404** | Not Found |  -  |
 |**200** | OK |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)

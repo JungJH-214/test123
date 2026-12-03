@@ -104,7 +104,7 @@ describe('CourseDetailPage', () => {
 
     renderAt('/courses/1');
 
-    expect(screen.getByRole('link', { name: '과정 수정' })).toHaveAttribute('href', '/admin/courses/1');
+    expect(screen.getByRole('link', { name: '과정 수정' })).toHaveAttribute('href', '/admin/courses/1/edit');
     const rosterLinks = screen.getAllByRole('link', { name: '명단' });
     expect(rosterLinks.map((a) => a.getAttribute('href'))).toEqual([
       '/admin/sessions/10/roster',
