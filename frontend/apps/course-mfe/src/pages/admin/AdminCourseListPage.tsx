@@ -16,35 +16,24 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import type { CourseRequest } from '@eduhub/api-client';
 import { FormEvent, useState } from 'react';
-import { useAdminCourseActions } from '../../hooks/useAdminCourseActions';
 import { useCourses } from '../../hooks/useCourses';
-import { Link as RouterLink, useNavigate } from 'react-router-dom';
-import { CourseFormDialog } from './CourseFormDialog';
+import { Link as RouterLink } from 'react-router-dom';
+import { COURSE_NEW_PATH, courseEditPath } from '../../routes';
 import { STATUS_LABELS } from './statusLabels';
 
-/** 관리자 과정 목록 (FR-03). 등록하면 새 과정의 관리 화면으로 간다. */
+/** 관리자 과정 목록 (FR-03). 등록은 과정 등록 화면(/admin/courses/new)에서 한다. */
 export function AdminCourseListPage() {
-  const navigate = useNavigate();
   const [keywordInput, setKeywordInput] = useState('');
   const [keyword, setKeyword] = useState('');
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(20);
-  const [creating, setCreating] = useState(false);
   const { data, loading, error } = useCourses({ keyword, page, size });
-  const { createCourse } = useAdminCourseActions();
 
   const handleSearch = (event: FormEvent) => {
     event.preventDefault();
     setKeyword(keywordInput.trim());
     setPage(0);
-  };
-
-  const handleCreate = async (request: CourseRequest) => {
-    const created = await createCourse(request);
-    setCreating(false);
-    navigate(`/admin/courses/${created.id}`);
   };
 
   const courses = data?.content ?? [];
@@ -55,7 +44,7 @@ export function AdminCourseListPage() {
         <Typography variant="h5" component="h1">
           과정 관리
         </Typography>
-        <Button variant="contained" onClick={() => setCreating(true)}>
+        <Button variant="contained" component={RouterLink} to={COURSE_NEW_PATH}>
           과정 등록
         </Button>
       </Stack>
@@ -106,7 +95,9 @@ export function AdminCourseListPage() {
                     <TableRow key={course.id} hover>
                       <TableCell>{course.id}</TableCell>
                       <TableCell>
-                        <Link component={RouterLink} to={`/admin/courses/${course.id}`}>{course.title}</Link>
+                        <Link component={RouterLink} to={courseEditPath(course.id!)}>
+                          {course.title}
+                        </Link>
                       </TableCell>
                       <TableCell>{course.category}</TableCell>
                       <TableCell>{STATUS_LABELS[course.status ?? ''] ?? course.status}</TableCell>
@@ -131,12 +122,8 @@ export function AdminCourseListPage() {
           />
         </Paper>
       )}
-
-      <CourseFormDialog
-        open={creating}
-        onClose={() => setCreating(false)}
-        onSubmit={handleCreate}
-      />
     </Box>
   );
 }
+
+export default AdminCourseListPage;

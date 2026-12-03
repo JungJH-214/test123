@@ -35,7 +35,7 @@ describe('useCourseDetail', () => {
   });
 
   it('과정 상세를 불러온다', async () => {
-    getCourse.mockResolvedValue({ data: detail } as GetCourseResponse);
+    getCourse.mockResolvedValue({ data: { success: true, data: detail } } as GetCourseResponse);
 
     const { result } = renderHook(() => useCourseDetail(1));
 
@@ -47,7 +47,7 @@ describe('useCourseDetail', () => {
   });
 
   it('id를 그대로 API에 넘긴다', async () => {
-    getCourse.mockResolvedValue({ data: detail } as GetCourseResponse);
+    getCourse.mockResolvedValue({ data: { success: true, data: detail } } as GetCourseResponse);
 
     renderHook(() => useCourseDetail(42));
 

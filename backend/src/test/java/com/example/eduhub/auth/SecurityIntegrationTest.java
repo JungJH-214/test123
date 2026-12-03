@@ -17,6 +17,7 @@ import com.example.eduhub.course.dto.CourseRequest;
 import com.example.eduhub.course.repository.CourseRepository;
 import com.example.eduhub.course.repository.CourseSessionRepository;
 import com.example.eduhub.enrollment.domain.Enrollment;
+import com.example.eduhub.enrollment.domain.EnrollmentStatus;
 import com.example.eduhub.enrollment.repository.EnrollmentRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -96,8 +97,8 @@ class SecurityIntegrationTest {
     mockMvc
         .perform(get("/api/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.employeeNo").value(EMP_NO))
-        .andExpect(jsonPath("$.passwordHash").doesNotExist());
+        .andExpect(jsonPath("$.data.employeeNo").value(EMP_NO))
+        .andExpect(jsonPath("$.data.passwordHash").doesNotExist());
   }
 
   @Test
@@ -105,8 +106,8 @@ class SecurityIntegrationTest {
     mockMvc
         .perform(loginRequest(EMP_NO, "wrong-password"))
         .andExpect(status().isUnauthorized())
-        .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"))
-        .andExpect(jsonPath("$.message").value("사번 또는 비밀번호가 올바르지 않습니다."));
+        .andExpect(jsonPath("$.error.code").value("INVALID_CREDENTIALS"))
+        .andExpect(jsonPath("$.error.message").value("사번 또는 비밀번호가 올바르지 않습니다."));
   }
 
   @Test
@@ -114,8 +115,8 @@ class SecurityIntegrationTest {
     mockMvc
         .perform(loginRequest("NOBODY", PASSWORD))
         .andExpect(status().isUnauthorized())
-        .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"))
-        .andExpect(jsonPath("$.message").value("사번 또는 비밀번호가 올바르지 않습니다."));
+        .andExpect(jsonPath("$.error.code").value("INVALID_CREDENTIALS"))
+        .andExpect(jsonPath("$.error.message").value("사번 또는 비밀번호가 올바르지 않습니다."));
   }
 
   @Test
@@ -123,7 +124,7 @@ class SecurityIntegrationTest {
     mockMvc
         .perform(get("/api/me"))
         .andExpect(status().isUnauthorized())
-        .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+        .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));
   }
 
   @Test
@@ -184,7 +185,7 @@ class SecurityIntegrationTest {
             post("/api/v1/sessions/{id}/enrollments", session.getId())
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
         .andExpect(status().isCreated())
-        .andExpect(jsonPath("$.employeeId").value(employee.getId()));
+        .andExpect(jsonPath("$.data.employeeId").value(employee.getId()));
 
     List<Enrollment> saved = enrollmentRepository.findAll();
     assertThat(saved).hasSize(1);
@@ -192,11 +193,30 @@ class SecurityIntegrationTest {
   }
 
   @Test
+  void cancel_otherEmployeesEnrollment_returns404AndKeepsStatus() throws Exception {
+    String hash = passwordEncoder.encode(PASSWORD);
+    employeeRepository.save(Employee.create("T0002", "다른사원", hash, Role.EMPLOYEE));
+    Enrollment enrollmentOfA =
+        enrollmentRepository.save(
+            Enrollment.create(session, employee.getId(), EnrollmentStatus.CONFIRMED));
+
+    mockMvc
+        .perform(
+            post("/api/me/enrollments/{id}/cancel", enrollmentOfA.getId())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + login("T0002", PASSWORD)))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.error.code").value("ENROLLMENT_NOT_FOUND"));
+
+    assertThat(enrollmentRepository.findById(enrollmentOfA.getId()).get().getStatus())
+        .isEqualTo(EnrollmentStatus.CONFIRMED);
+  }
+
+  @Test
   void createCourse_noToken_401() throws Exception {
     mockMvc
         .perform(courseRequest(null))
         .andExpect(status().isUnauthorized())
-        .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+        .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));
   }
 
   @Test
@@ -204,7 +224,7 @@ class SecurityIntegrationTest {
     mockMvc
         .perform(courseRequest(login(EMP_NO, PASSWORD)))
         .andExpect(status().isForbidden())
-        .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+        .andExpect(jsonPath("$.error.code").value("FORBIDDEN"));
   }
 
   @Test
@@ -212,8 +232,8 @@ class SecurityIntegrationTest {
     mockMvc
         .perform(courseRequest(login(ADMIN_NO, PASSWORD)))
         .andExpect(status().isCreated())
-        .andExpect(jsonPath("$.id").exists())
-        .andExpect(jsonPath("$.title").value("신규 과정"));
+        .andExpect(jsonPath("$.data.id").exists())
+        .andExpect(jsonPath("$.data.title").value("신규 과정"));
 
     assertThat(courseRepository.findAll()).filteredOn(c -> "신규 과정".equals(c.getTitle())).hasSize(1);
   }
@@ -225,7 +245,27 @@ class SecurityIntegrationTest {
             get("/api/admin/anything")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + login(EMP_NO, PASSWORD)))
         .andExpect(status().isForbidden())
-        .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+        .andExpect(jsonPath("$.error.code").value("FORBIDDEN"));
+  }
+
+  @Test
+  void adminRoster_employeeToken_returns403() throws Exception {
+    mockMvc
+        .perform(
+            get("/api/admin/sessions/{id}/roster", session.getId())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + login(EMP_NO, PASSWORD)))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.error.code").value("FORBIDDEN"));
+  }
+
+  @Test
+  void adminRoster_adminToken_returns200() throws Exception {
+    mockMvc
+        .perform(
+            get("/api/admin/sessions/{id}/roster", session.getId())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + login(ADMIN_NO, PASSWORD)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.sessionId").value(session.getId()));
   }
 
   @Test
@@ -247,7 +287,7 @@ class SecurityIntegrationTest {
         .perform(
             loginRequest(EMP_NO, PASSWORD).header(HttpHeaders.AUTHORIZATION, "Bearer " + expired))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.accessToken").exists());
+        .andExpect(jsonPath("$.data.accessToken").exists());
   }
 
   @Test
@@ -268,7 +308,7 @@ class SecurityIntegrationTest {
     mockMvc
         .perform(courseRequest("garbage.token.value"))
         .andExpect(status().isUnauthorized())
-        .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+        .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));
   }
 
   @Test
@@ -310,7 +350,7 @@ class SecurityIntegrationTest {
     mockMvc
         .perform(get("/api/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
         .andExpect(status().isUnauthorized())
-        .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+        .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));
   }
 
   private MockHttpServletRequestBuilder loginRequest(String employeeNo, String password)
@@ -324,7 +364,7 @@ class SecurityIntegrationTest {
     MvcResult result =
         mockMvc.perform(loginRequest(employeeNo, password)).andExpect(status().isOk()).andReturn();
     JsonNode body = objectMapper.readTree(result.getResponse().getContentAsString());
-    return body.get("accessToken").asText();
+    return body.get("data").get("accessToken").asText();
   }
 
   private MockHttpServletRequestBuilder courseRequest(String token) throws Exception {

@@ -8,7 +8,7 @@ All URIs are relative to *http://localhost:8080*
 |[**getCourses**](#getcourses) | **GET** /api/v1/courses | 과정 목록 조회 (제목 검색, 분류 필터, 페이지는 0부터)|
 
 # **getCourse**
-> CourseDetailResponse getCourse()
+> ApiResponseCourseDetailResponse getCourse()
 
 
 ### Example
@@ -38,7 +38,7 @@ const { status, data } = await apiInstance.getCourse(
 
 ### Return type
 
-**CourseDetailResponse**
+**ApiResponseCourseDetailResponse**
 
 ### Authorization
 
@@ -54,14 +54,13 @@ No authorization required
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 |**400** | Bad Request |  -  |
-|**409** | Conflict |  -  |
 |**404** | 과정이 없음 |  -  |
 |**200** | 조회 성공 |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **getCourses**
-> PageResponseCourseSummaryResponse getCourses()
+> ApiResponsePageResponseCourseSummaryResponse getCourses()
 
 
 ### Example
@@ -103,7 +102,7 @@ const { status, data } = await apiInstance.getCourses(
 
 ### Return type
 
-**PageResponseCourseSummaryResponse**
+**ApiResponsePageResponseCourseSummaryResponse**
 
 ### Authorization
 
@@ -119,8 +118,6 @@ No authorization required
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 |**400** | Bad Request |  -  |
-|**409** | Conflict |  -  |
-|**404** | Not Found |  -  |
 |**200** | OK |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)

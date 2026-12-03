@@ -22,7 +22,7 @@ describe('useCourses', () => {
   });
 
   it('목록을 불러온다', async () => {
-    getCourses.mockResolvedValue({ data: page } as Awaited<ReturnType<typeof courseApi.getCourses>>);
+    getCourses.mockResolvedValue({ data: { success: true, data: page } } as Awaited<ReturnType<typeof courseApi.getCourses>>);
 
     const { result } = renderHook(() => useCourses({ page: 0, size: 20 }));
 
@@ -33,7 +33,7 @@ describe('useCourses', () => {
   });
 
   it('입력값을 그대로 API에 넘긴다', async () => {
-    getCourses.mockResolvedValue({ data: page } as Awaited<ReturnType<typeof courseApi.getCourses>>);
+    getCourses.mockResolvedValue({ data: { success: true, data: page } } as Awaited<ReturnType<typeof courseApi.getCourses>>);
 
     renderHook(() => useCourses({ keyword: 'java', category: '개발', page: 2, size: 10 }));
 

@@ -1,14 +1,13 @@
 package com.example.eduhub.course.controller;
 
+import com.example.corp.common.api.ApiResponse;
 import com.example.eduhub.common.dto.PageResponse;
-import com.example.eduhub.common.error.ErrorResponse;
 import com.example.eduhub.course.dto.CourseDetailResponse;
 import com.example.eduhub.course.dto.CourseSummaryResponse;
 import com.example.eduhub.course.service.CourseQueryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -33,22 +32,22 @@ public class CourseController {
 
   @Operation(summary = "과정 목록 조회 (제목 검색, 분류 필터, 페이지는 0부터)")
   @GetMapping
-  public PageResponse<CourseSummaryResponse> getCourses(
+  public ApiResponse<PageResponse<CourseSummaryResponse>> getCourses(
       @RequestParam(required = false) String keyword,
       @RequestParam(required = false) String category,
       @ParameterObject @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC)
           Pageable pageable) {
-    return courseQueryService.search(keyword, category, pageable);
+    return ApiResponse.ok(courseQueryService.search(keyword, category, pageable));
   }
 
   @Operation(summary = "과정 상세 조회 (회차 목록, 남은 자리 포함)")
-  @ApiResponse(responseCode = "200", description = "조회 성공")
-  @ApiResponse(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "조회 성공")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "404",
       description = "과정이 없음",
-      content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+      content = @Content(schema = @Schema(implementation = ApiResponse.class)))
   @GetMapping("/{id}")
-  public CourseDetailResponse getCourse(@PathVariable Long id) {
-    return courseQueryService.getDetail(id);
+  public ApiResponse<CourseDetailResponse> getCourse(@PathVariable Long id) {
+    return ApiResponse.ok(courseQueryService.getDetail(id));
   }
 }

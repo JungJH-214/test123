@@ -12,21 +12,21 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.example.corp.common.autoconfigure.CorpCommonAutoConfiguration;
+import com.example.corp.common.error.BizException;
 import com.example.eduhub.auth.config.JsonSecurityErrorHandler;
 import com.example.eduhub.auth.config.SecurityConfig;
 import com.example.eduhub.course.domain.Course;
 import com.example.eduhub.course.domain.CourseSession;
 import com.example.eduhub.course.dto.CourseDetailResponse;
 import com.example.eduhub.course.dto.SessionResponse;
-import com.example.eduhub.course.exception.CourseClosedException;
-import com.example.eduhub.course.exception.CourseNotFoundException;
-import com.example.eduhub.course.exception.SessionClosedException;
-import com.example.eduhub.course.exception.SessionNotFoundException;
+import com.example.eduhub.course.exception.CourseErrorCode;
 import com.example.eduhub.course.service.CourseCommandService;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
@@ -37,6 +37,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 @Import({SecurityConfig.class, JsonSecurityErrorHandler.class})
+@ImportAutoConfiguration(CorpCommonAutoConfiguration.class)
 @WebMvcTest(CourseAdminController.class)
 class CourseAdminControllerTest {
 
@@ -58,8 +59,8 @@ class CourseAdminControllerTest {
     mockMvc
         .perform(json(post("/api/v1/admin/courses"), COURSE_JSON).with(admin()))
         .andExpect(status().isCreated())
-        .andExpect(jsonPath("$.title").value("Java 기초"))
-        .andExpect(jsonPath("$.status").value("OPEN"));
+        .andExpect(jsonPath("$.data.title").value("Java 기초"))
+        .andExpect(jsonPath("$.data.status").value("OPEN"));
   }
 
   @Test
@@ -70,7 +71,7 @@ class CourseAdminControllerTest {
     mockMvc
         .perform(json(put("/api/v1/admin/courses/1"), COURSE_JSON).with(admin()))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.category").value("개발"));
+        .andExpect(jsonPath("$.data.category").value("개발"));
   }
 
   @Test
@@ -83,7 +84,7 @@ class CourseAdminControllerTest {
     mockMvc
         .perform(post("/api/v1/admin/courses/1/close").with(admin()))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.status").value("CLOSED"));
+        .andExpect(jsonPath("$.data.status").value("CLOSED"));
   }
 
   @Test
@@ -93,8 +94,8 @@ class CourseAdminControllerTest {
     mockMvc
         .perform(json(post("/api/v1/admin/courses/1/sessions"), SESSION_JSON).with(admin()))
         .andExpect(status().isCreated())
-        .andExpect(jsonPath("$.startDate").value("2026-12-01"))
-        .andExpect(jsonPath("$.capacity").value(20));
+        .andExpect(jsonPath("$.data.startDate").value("2026-12-01"))
+        .andExpect(jsonPath("$.data.capacity").value(20));
   }
 
   @Test
@@ -104,7 +105,7 @@ class CourseAdminControllerTest {
     mockMvc
         .perform(json(put("/api/v1/admin/courses/1/sessions/10"), SESSION_JSON).with(admin()))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.place").value("본사 3층"));
+        .andExpect(jsonPath("$.data.place").value("본사 3층"));
   }
 
   @Test
@@ -126,8 +127,8 @@ class CourseAdminControllerTest {
         .andExpect(header().string("WWW-Authenticate", "Bearer"))
         .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
         .andExpect(content().encoding("UTF-8"))
-        .andExpect(jsonPath("$.code").value("UNAUTHORIZED"))
-        .andExpect(jsonPath("$.message").value("인증이 필요합니다."));
+        .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"))
+        .andExpect(jsonPath("$.error.message").value("인증이 필요합니다."));
     verifyNoInteractions(courseCommandService);
   }
 
@@ -140,8 +141,8 @@ class CourseAdminControllerTest {
         .andExpect(status().isForbidden())
         .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
         .andExpect(content().encoding("UTF-8"))
-        .andExpect(jsonPath("$.code").value("FORBIDDEN"))
-        .andExpect(jsonPath("$.message").value("권한이 없습니다."));
+        .andExpect(jsonPath("$.error.code").value("FORBIDDEN"))
+        .andExpect(jsonPath("$.error.message").value("권한이 없습니다."));
     verifyNoInteractions(courseCommandService);
   }
 
@@ -154,8 +155,8 @@ class CourseAdminControllerTest {
             json(post("/api/v1/admin/courses"), "{\"title\":\" \",\"category\":\"\"}")
                 .with(admin()))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
-        .andExpect(jsonPath("$.message").value("category: 필수 입력입니다, title: 필수 입력입니다"));
+        .andExpect(jsonPath("$.error.code").value("VALIDATION_FAILED"))
+        .andExpect(jsonPath("$.error.message").value("요청 값이 올바르지 않습니다."));
     verifyNoInteractions(courseCommandService);
   }
 
@@ -169,7 +170,7 @@ class CourseAdminControllerTest {
                     "{\"title\":\"" + longTitle + "\",\"category\":\"개발\"}")
                 .with(admin()))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.message").value("title: 200자 이하로 입력하세요"));
+        .andExpect(jsonPath("$.error.message").value("요청 값이 올바르지 않습니다."));
   }
 
   @Test
@@ -181,8 +182,8 @@ class CourseAdminControllerTest {
                     "{\"startDate\":\"2026-12-01\",\"place\":\"본사\",\"capacity\":0}")
                 .with(admin()))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
-        .andExpect(jsonPath("$.message").value("capacity: 1 이상이어야 합니다"));
+        .andExpect(jsonPath("$.error.code").value("VALIDATION_FAILED"))
+        .andExpect(jsonPath("$.error.message").value("요청 값이 올바르지 않습니다."));
   }
 
   @Test
@@ -190,9 +191,7 @@ class CourseAdminControllerTest {
     mockMvc
         .perform(json(post("/api/v1/admin/courses/1/sessions"), "{}").with(admin()))
         .andExpect(status().isBadRequest())
-        .andExpect(
-            jsonPath("$.message")
-                .value("capacity: 필수 입력입니다, place: 필수 입력입니다, startDate: 필수 입력입니다"));
+        .andExpect(jsonPath("$.error.message").value("요청 값이 올바르지 않습니다."));
   }
 
   @Test
@@ -204,7 +203,7 @@ class CourseAdminControllerTest {
                     "{\"startDate\":\"2026/12/01\",\"place\":\"본사\",\"capacity\":1}")
                 .with(admin()))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
   }
 
   // ---- 404, 409 ----
@@ -212,55 +211,56 @@ class CourseAdminControllerTest {
   @Test
   void updateCourse_notFound_returns404() throws Exception {
     given(courseCommandService.updateCourse(eq(9L), any()))
-        .willThrow(new CourseNotFoundException(9L));
+        .willThrow(new BizException(CourseErrorCode.COURSE_NOT_FOUND));
 
     mockMvc
         .perform(json(put("/api/v1/admin/courses/9"), COURSE_JSON).with(admin()))
         .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.code").value("COURSE_NOT_FOUND"));
+        .andExpect(jsonPath("$.error.code").value("COURSE_NOT_FOUND"));
   }
 
   @Test
   void updateCourse_closed_returns409() throws Exception {
     given(courseCommandService.updateCourse(eq(1L), any()))
-        .willThrow(new CourseClosedException(1L));
+        .willThrow(new BizException(CourseErrorCode.COURSE_CLOSED));
 
     mockMvc
         .perform(json(put("/api/v1/admin/courses/1"), COURSE_JSON).with(admin()))
         .andExpect(status().isConflict())
-        .andExpect(jsonPath("$.code").value("COURSE_CLOSED"));
+        .andExpect(jsonPath("$.error.code").value("COURSE_CLOSED"));
   }
 
   @Test
   void createSession_closedCourse_returns409() throws Exception {
     given(courseCommandService.createSession(eq(1L), any()))
-        .willThrow(new CourseClosedException(1L));
+        .willThrow(new BizException(CourseErrorCode.COURSE_CLOSED));
 
     mockMvc
         .perform(json(post("/api/v1/admin/courses/1/sessions"), SESSION_JSON).with(admin()))
         .andExpect(status().isConflict())
-        .andExpect(jsonPath("$.code").value("COURSE_CLOSED"));
+        .andExpect(jsonPath("$.error.code").value("COURSE_CLOSED"));
   }
 
   @Test
   void updateSession_closed_returns409() throws Exception {
     given(courseCommandService.updateSession(eq(1L), eq(10L), any()))
-        .willThrow(new SessionClosedException(10L));
+        .willThrow(new BizException(CourseErrorCode.SESSION_CLOSED));
 
     mockMvc
         .perform(json(put("/api/v1/admin/courses/1/sessions/10"), SESSION_JSON).with(admin()))
         .andExpect(status().isConflict())
-        .andExpect(jsonPath("$.code").value("SESSION_CLOSED"));
+        .andExpect(jsonPath("$.error.code").value("SESSION_CLOSED"));
   }
 
   @Test
   void closeSession_notFound_returns404() throws Exception {
-    given(courseCommandService.closeSession(1L, 99L)).willThrow(new SessionNotFoundException(99L));
+    given(courseCommandService.closeSession(1L, 99L))
+        .willThrow(new BizException(CourseErrorCode.SESSION_NOT_FOUND));
 
     mockMvc
         .perform(post("/api/v1/admin/courses/1/sessions/99/close").with(admin()))
         .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.code").value("SESSION_NOT_FOUND"));
+        .andExpect(jsonPath("$.error.code").value("SESSION_NOT_FOUND"));
   }
 
   private static RequestPostProcessor admin() {
@@ -273,8 +273,9 @@ class CourseAdminControllerTest {
   }
 
   private static SessionResponse sessionResponse() {
-    return SessionResponse.from(
+    return SessionResponse.of(
         CourseSession.create(
-            Course.create("Java 기초", "개발", null), LocalDate.of(2026, 12, 1), "본사 3층", 20));
+            Course.create("Java 기초", "개발", null), LocalDate.of(2026, 12, 1), "본사 3층", 20),
+        0L);
   }
 }

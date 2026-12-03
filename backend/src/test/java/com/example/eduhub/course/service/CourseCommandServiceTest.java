@@ -6,7 +6,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
+import com.example.corp.common.error.BizException;
 import com.example.eduhub.course.domain.Course;
 import com.example.eduhub.course.domain.CourseSession;
 import com.example.eduhub.course.domain.CourseStatus;
@@ -15,14 +17,12 @@ import com.example.eduhub.course.dto.CourseDetailResponse;
 import com.example.eduhub.course.dto.CourseRequest;
 import com.example.eduhub.course.dto.SessionRequest;
 import com.example.eduhub.course.dto.SessionResponse;
-import com.example.eduhub.course.exception.CourseClosedException;
-import com.example.eduhub.course.exception.CourseNotFoundException;
-import com.example.eduhub.course.exception.SessionClosedException;
-import com.example.eduhub.course.exception.SessionNotFoundException;
+import com.example.eduhub.course.exception.CourseErrorCode;
 import com.example.eduhub.course.repository.CourseRepository;
 import com.example.eduhub.course.repository.CourseSessionRepository;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -38,6 +38,7 @@ class CourseCommandServiceTest {
 
   @Mock private CourseRepository courseRepository;
   @Mock private CourseSessionRepository courseSessionRepository;
+  @Mock private SessionSeatCounter sessionSeatCounter;
   @InjectMocks private CourseCommandService service;
 
   // ---- 과정 ----
@@ -79,7 +80,8 @@ class CourseCommandServiceTest {
     given(courseRepository.findById(9L)).willReturn(Optional.empty());
 
     assertThatThrownBy(() -> service.updateCourse(9L, new CourseRequest("a", "b", null)))
-        .isInstanceOf(CourseNotFoundException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", CourseErrorCode.COURSE_NOT_FOUND);
   }
 
   @Test
@@ -89,7 +91,8 @@ class CourseCommandServiceTest {
     given(courseRepository.findById(1L)).willReturn(Optional.of(course));
 
     assertThatThrownBy(() -> service.updateCourse(1L, new CourseRequest("새 제목", "개발", null)))
-        .isInstanceOf(CourseClosedException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", CourseErrorCode.COURSE_CLOSED);
     assertThat(course.getTitle()).isEqualTo("Java 기초");
   }
 
@@ -101,6 +104,7 @@ class CourseCommandServiceTest {
     given(courseRepository.findById(1L)).willReturn(Optional.of(course));
     given(courseSessionRepository.findByCourseIdOrderByStartDateAsc(1L))
         .willReturn(List.of(first, second));
+    given(sessionSeatCounter.countSeatsTaken(List.of(10L, 11L))).willReturn(Map.of(10L, 4L));
 
     CourseDetailResponse response = service.closeCourse(1L);
 
@@ -111,6 +115,10 @@ class CourseCommandServiceTest {
     assertThat(response.getSessions())
         .extracting(SessionResponse::getStatus)
         .containsOnly(SessionStatus.CLOSED);
+    assertThat(response.getSessions())
+        .extracting(SessionResponse::getRemainingSeats)
+        .containsExactly(16, 20);
+    verify(sessionSeatCounter).countSeatsTaken(List.of(10L, 11L));
   }
 
   @Test
@@ -129,7 +137,9 @@ class CourseCommandServiceTest {
   void closeCourse_notFound() {
     given(courseRepository.findById(9L)).willReturn(Optional.empty());
 
-    assertThatThrownBy(() -> service.closeCourse(9L)).isInstanceOf(CourseNotFoundException.class);
+    assertThatThrownBy(() -> service.closeCourse(9L))
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", CourseErrorCode.COURSE_NOT_FOUND);
   }
 
   // ---- 회차 ----
@@ -148,6 +158,8 @@ class CourseCommandServiceTest {
     assertThat(response.getPlace()).isEqualTo("본사 3층");
     assertThat(response.getCapacity()).isEqualTo(20);
     assertThat(response.getStatus()).isEqualTo(SessionStatus.OPEN);
+    assertThat(response.getRemainingSeats()).isEqualTo(20);
+    verifyNoInteractions(sessionSeatCounter);
   }
 
   @Test
@@ -167,7 +179,8 @@ class CourseCommandServiceTest {
     given(courseRepository.findById(9L)).willReturn(Optional.empty());
 
     assertThatThrownBy(() -> service.createSession(9L, new SessionRequest(DATE, "본사", 5)))
-        .isInstanceOf(CourseNotFoundException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", CourseErrorCode.COURSE_NOT_FOUND);
   }
 
   @Test
@@ -177,7 +190,8 @@ class CourseCommandServiceTest {
     given(courseRepository.findById(1L)).willReturn(Optional.of(course));
 
     assertThatThrownBy(() -> service.createSession(1L, new SessionRequest(DATE, "본사", 5)))
-        .isInstanceOf(CourseClosedException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", CourseErrorCode.COURSE_CLOSED);
     verify(courseSessionRepository, never()).save(any());
   }
 
@@ -185,6 +199,7 @@ class CourseCommandServiceTest {
   void updateSession_changesValues() {
     CourseSession session = session(course(1L), 10L);
     givenSession(1L, 10L, session);
+    given(sessionSeatCounter.countSeatsTaken(List.of(10L))).willReturn(Map.of(10L, 8L));
     LocalDate newDate = DATE.plusDays(7);
 
     SessionResponse response =
@@ -194,7 +209,7 @@ class CourseCommandServiceTest {
     assertThat(session.getPlace()).isEqualTo("온라인");
     assertThat(session.getCapacity()).isEqualTo(50);
     assertThat(response.getCapacity()).isEqualTo(50);
-    assertThat(response.getRemainingSeats()).isEqualTo(50);
+    assertThat(response.getRemainingSeats()).isEqualTo(42);
   }
 
   @Test
@@ -204,7 +219,8 @@ class CourseCommandServiceTest {
     givenSession(1L, 10L, session);
 
     assertThatThrownBy(() -> service.updateSession(1L, 10L, new SessionRequest(DATE, "온라인", 50)))
-        .isInstanceOf(SessionClosedException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", CourseErrorCode.SESSION_CLOSED);
     assertThat(session.getCapacity()).isEqualTo(20);
   }
 
@@ -213,7 +229,8 @@ class CourseCommandServiceTest {
     given(courseRepository.existsById(9L)).willReturn(false);
 
     assertThatThrownBy(() -> service.updateSession(9L, 10L, new SessionRequest(DATE, "a", 1)))
-        .isInstanceOf(CourseNotFoundException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", CourseErrorCode.COURSE_NOT_FOUND);
   }
 
   @Test
@@ -222,18 +239,21 @@ class CourseCommandServiceTest {
     given(courseSessionRepository.findByIdAndCourseId(99L, 1L)).willReturn(Optional.empty());
 
     assertThatThrownBy(() -> service.updateSession(1L, 99L, new SessionRequest(DATE, "a", 1)))
-        .isInstanceOf(SessionNotFoundException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", CourseErrorCode.SESSION_NOT_FOUND);
   }
 
   @Test
   void closeSession_closes() {
     CourseSession session = session(course(1L), 10L);
     givenSession(1L, 10L, session);
+    given(sessionSeatCounter.countSeatsTaken(List.of(10L))).willReturn(Map.of(10L, 5L));
 
     SessionResponse response = service.closeSession(1L, 10L);
 
     assertThat(session.getStatus()).isEqualTo(SessionStatus.CLOSED);
     assertThat(response.getStatus()).isEqualTo(SessionStatus.CLOSED);
+    assertThat(response.getRemainingSeats()).isEqualTo(15);
   }
 
   @Test
@@ -251,7 +271,8 @@ class CourseCommandServiceTest {
     given(courseSessionRepository.findByIdAndCourseId(99L, 1L)).willReturn(Optional.empty());
 
     assertThatThrownBy(() -> service.closeSession(1L, 99L))
-        .isInstanceOf(SessionNotFoundException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", CourseErrorCode.SESSION_NOT_FOUND);
   }
 
   private void givenSession(Long courseId, Long sessionId, CourseSession session) {

@@ -22,15 +22,17 @@ import { DUMMY_BASE_URL, assertParamExists, setApiKeyToObject, setBasicAuthToObj
 // @ts-ignore
 import { BASE_PATH, COLLECTION_FORMATS, type RequestArgs, BaseAPI, RequiredError, operationServerMap } from '../base';
 // @ts-ignore
-import type { CourseDetailResponse } from '../model';
+import type { ApiResponse } from '../model';
+// @ts-ignore
+import type { ApiResponseCourseDetailResponse } from '../model';
+// @ts-ignore
+import type { ApiResponseSessionResponse } from '../model';
+// @ts-ignore
+import type { ApiResponseVoid } from '../model';
 // @ts-ignore
 import type { CourseRequest } from '../model';
 // @ts-ignore
-import type { ErrorResponse } from '../model';
-// @ts-ignore
 import type { SessionRequest } from '../model';
-// @ts-ignore
-import type { SessionResponse } from '../model';
 /**
  * CourseAdminApi - axios parameter creator
  */
@@ -58,6 +60,10 @@ export const CourseAdminApiAxiosParamCreator = function (configuration?: Configu
             const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
 
             localVarHeaderParameter['Accept'] = '*/*';
 
@@ -97,6 +103,10 @@ export const CourseAdminApiAxiosParamCreator = function (configuration?: Configu
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
 
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
             localVarHeaderParameter['Accept'] = '*/*';
 
             setSearchParams(localVarUrlObj, localVarQueryParameter);
@@ -129,6 +139,10 @@ export const CourseAdminApiAxiosParamCreator = function (configuration?: Configu
             const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
 
             localVarHeaderParameter['Content-Type'] = 'application/json';
             localVarHeaderParameter['Accept'] = '*/*';
@@ -169,6 +183,10 @@ export const CourseAdminApiAxiosParamCreator = function (configuration?: Configu
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
 
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
             localVarHeaderParameter['Content-Type'] = 'application/json';
             localVarHeaderParameter['Accept'] = '*/*';
 
@@ -207,6 +225,10 @@ export const CourseAdminApiAxiosParamCreator = function (configuration?: Configu
             const localVarRequestOptions = { method: 'PUT', ...baseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
 
             localVarHeaderParameter['Content-Type'] = 'application/json';
             localVarHeaderParameter['Accept'] = '*/*';
@@ -251,6 +273,10 @@ export const CourseAdminApiAxiosParamCreator = function (configuration?: Configu
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
 
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
             localVarHeaderParameter['Content-Type'] = 'application/json';
             localVarHeaderParameter['Accept'] = '*/*';
 
@@ -280,7 +306,7 @@ export const CourseAdminApiFp = function(configuration?: Configuration) {
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async closeCourse(courseId: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<CourseDetailResponse>> {
+        async closeCourse(courseId: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ApiResponseCourseDetailResponse>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.closeCourse(courseId, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['CourseAdminApi.closeCourse']?.[localVarOperationServerIndex]?.url;
@@ -294,7 +320,7 @@ export const CourseAdminApiFp = function(configuration?: Configuration) {
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async closeSession(courseId: number, sessionId: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<SessionResponse>> {
+        async closeSession(courseId: number, sessionId: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ApiResponseSessionResponse>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.closeSession(courseId, sessionId, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['CourseAdminApi.closeSession']?.[localVarOperationServerIndex]?.url;
@@ -307,7 +333,7 @@ export const CourseAdminApiFp = function(configuration?: Configuration) {
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async createCourse(courseRequest: CourseRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<CourseDetailResponse>> {
+        async createCourse(courseRequest: CourseRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ApiResponseCourseDetailResponse>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.createCourse(courseRequest, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['CourseAdminApi.createCourse']?.[localVarOperationServerIndex]?.url;
@@ -321,7 +347,7 @@ export const CourseAdminApiFp = function(configuration?: Configuration) {
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async createSession(courseId: number, sessionRequest: SessionRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<SessionResponse>> {
+        async createSession(courseId: number, sessionRequest: SessionRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ApiResponseSessionResponse>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.createSession(courseId, sessionRequest, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['CourseAdminApi.createSession']?.[localVarOperationServerIndex]?.url;
@@ -335,7 +361,7 @@ export const CourseAdminApiFp = function(configuration?: Configuration) {
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async updateCourse(courseId: number, courseRequest: CourseRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<CourseDetailResponse>> {
+        async updateCourse(courseId: number, courseRequest: CourseRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ApiResponseCourseDetailResponse>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.updateCourse(courseId, courseRequest, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['CourseAdminApi.updateCourse']?.[localVarOperationServerIndex]?.url;
@@ -350,7 +376,7 @@ export const CourseAdminApiFp = function(configuration?: Configuration) {
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async updateSession(courseId: number, sessionId: number, sessionRequest: SessionRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<SessionResponse>> {
+        async updateSession(courseId: number, sessionId: number, sessionRequest: SessionRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ApiResponseSessionResponse>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.updateSession(courseId, sessionId, sessionRequest, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['CourseAdminApi.updateSession']?.[localVarOperationServerIndex]?.url;
@@ -372,7 +398,7 @@ export const CourseAdminApiFactory = function (configuration?: Configuration, ba
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        closeCourse(requestParameters: CourseAdminApiCloseCourseRequest, options?: RawAxiosRequestConfig): AxiosPromise<CourseDetailResponse> {
+        closeCourse(requestParameters: CourseAdminApiCloseCourseRequest, options?: RawAxiosRequestConfig): AxiosPromise<ApiResponseCourseDetailResponse> {
             return localVarFp.closeCourse(requestParameters.courseId, options).then((request) => request(axios, basePath));
         },
         /**
@@ -382,7 +408,7 @@ export const CourseAdminApiFactory = function (configuration?: Configuration, ba
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        closeSession(requestParameters: CourseAdminApiCloseSessionRequest, options?: RawAxiosRequestConfig): AxiosPromise<SessionResponse> {
+        closeSession(requestParameters: CourseAdminApiCloseSessionRequest, options?: RawAxiosRequestConfig): AxiosPromise<ApiResponseSessionResponse> {
             return localVarFp.closeSession(requestParameters.courseId, requestParameters.sessionId, options).then((request) => request(axios, basePath));
         },
         /**
@@ -392,7 +418,7 @@ export const CourseAdminApiFactory = function (configuration?: Configuration, ba
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        createCourse(requestParameters: CourseAdminApiCreateCourseRequest, options?: RawAxiosRequestConfig): AxiosPromise<CourseDetailResponse> {
+        createCourse(requestParameters: CourseAdminApiCreateCourseRequest, options?: RawAxiosRequestConfig): AxiosPromise<ApiResponseCourseDetailResponse> {
             return localVarFp.createCourse(requestParameters.courseRequest, options).then((request) => request(axios, basePath));
         },
         /**
@@ -402,7 +428,7 @@ export const CourseAdminApiFactory = function (configuration?: Configuration, ba
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        createSession(requestParameters: CourseAdminApiCreateSessionRequest, options?: RawAxiosRequestConfig): AxiosPromise<SessionResponse> {
+        createSession(requestParameters: CourseAdminApiCreateSessionRequest, options?: RawAxiosRequestConfig): AxiosPromise<ApiResponseSessionResponse> {
             return localVarFp.createSession(requestParameters.courseId, requestParameters.sessionRequest, options).then((request) => request(axios, basePath));
         },
         /**
@@ -412,7 +438,7 @@ export const CourseAdminApiFactory = function (configuration?: Configuration, ba
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        updateCourse(requestParameters: CourseAdminApiUpdateCourseRequest, options?: RawAxiosRequestConfig): AxiosPromise<CourseDetailResponse> {
+        updateCourse(requestParameters: CourseAdminApiUpdateCourseRequest, options?: RawAxiosRequestConfig): AxiosPromise<ApiResponseCourseDetailResponse> {
             return localVarFp.updateCourse(requestParameters.courseId, requestParameters.courseRequest, options).then((request) => request(axios, basePath));
         },
         /**
@@ -422,7 +448,7 @@ export const CourseAdminApiFactory = function (configuration?: Configuration, ba
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        updateSession(requestParameters: CourseAdminApiUpdateSessionRequest, options?: RawAxiosRequestConfig): AxiosPromise<SessionResponse> {
+        updateSession(requestParameters: CourseAdminApiUpdateSessionRequest, options?: RawAxiosRequestConfig): AxiosPromise<ApiResponseSessionResponse> {
             return localVarFp.updateSession(requestParameters.courseId, requestParameters.sessionId, requestParameters.sessionRequest, options).then((request) => request(axios, basePath));
         },
     };

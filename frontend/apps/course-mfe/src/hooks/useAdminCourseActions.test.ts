@@ -24,7 +24,7 @@ describe('useAdminCourseActions', () => {
 
   it('과정 등록 요청을 보내고 응답 본문을 돌려준다', async () => {
     const created = { id: 7, title: 'Java 기초', category: '개발', status: 'OPEN' as const, sessions: [] };
-    api.createCourse.mockResolvedValue({ data: created } as unknown as Resp<'createCourse'>);
+    api.createCourse.mockResolvedValue({ data: { success: true, data: created } } as unknown as Resp<'createCourse'>);
     const { result } = renderHook(() => useAdminCourseActions());
 
     let response;
@@ -40,8 +40,8 @@ describe('useAdminCourseActions', () => {
   });
 
   it('회차 수정과 종료에 과정 ID와 회차 ID를 넘긴다', async () => {
-    api.updateSession.mockResolvedValue({ data: {} } as Resp<'updateSession'>);
-    api.closeSession.mockResolvedValue({ data: {} } as Resp<'closeSession'>);
+    api.updateSession.mockResolvedValue({ data: { success: true } } as Resp<'updateSession'>);
+    api.closeSession.mockResolvedValue({ data: { success: true } } as Resp<'closeSession'>);
     const { result } = renderHook(() => useAdminCourseActions());
     const request = { startDate: '2026-12-01', place: '본사', capacity: 10 };
 
@@ -57,7 +57,7 @@ describe('useAdminCourseActions', () => {
   it('실패하면 서버 메시지를 담은 AdminActionError를 던진다', async () => {
     api.updateCourse.mockRejectedValue(
       Object.assign(new Error('Request failed with status code 409'), {
-        response: { data: { code: 'COURSE_CLOSED', message: '종료된 과정입니다: 1' } },
+        response: { data: { success: false, error: { code: 'COURSE_CLOSED', message: '종료된 과정입니다: 1' } } },
       }),
     );
     const { result } = renderHook(() => useAdminCourseActions());

@@ -36,6 +36,11 @@ desktop.ini
 
 # ===== 환경변수 =====
 .env
+.env.*
+!.env.example
 
 # ===== Claude Code 개인 설정 =====
 .claude/settings.local.json
+
+# ===== 배포 화면 폴더 (scripts/deploy-frontend.ps1) =====
+/run/

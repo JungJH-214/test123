@@ -14,8 +14,16 @@ Spring Boot API 서버. 명령은 모두 `backend/`에서 실행한다.
 
 ## 계층 규칙
 - **계층 순서:** Controller → Service → Repository. Controller에서 Repository를 직접 호출하지 않는다
-- **패키지:** 도메인 우선 구조 `com.example.eduhub.{course, enrollment, auth, common}`을 쓴다
-- **의존 방향:** 모든 도메인 → `common` 허용. 도메인 간은 `enrollment → course`, `enrollment → auth`만 허용한다. `common`은 도메인 패키지에 의존하지 않는다. 테스트의 `@Import(SecurityConfig)`는 예외
+- **패키지:** 도메인 우선 구조 `com.example.eduhub.{course, enrollment, auth, notification, common}`을 쓴다
+- **의존 방향:** 모든 도메인 → `common` 허용. 도메인 간은 `enrollment → course`, `enrollment → auth`(임직원 정보 읽기, FR-08), `notification → enrollment`(이벤트 `enrollment.event`만, FR-09)만 허용한다. `common`은 도메인 패키지에 의존하지 않는다. course가 enrollment 정보를 써야 하면 course에 인터페이스(포트)를 두고 enrollment가 구현한다 (예: `SessionSeatCounter`). 테스트의 `@Import(SecurityConfig)`는 예외
+
+## 사내 공통 모듈 corp-common (필수)
+- API 응답은 `ApiResponse.ok(data)`로 감싼다. `ResponseEntity`를 직접 쓰지 않는다
+- 업무 오류는 도메인별 `ErrorCode` enum + `throw new BizException(ErrorCode.XXX)`
+- 현재 사용자는 `CurrentUser`(`com.example.corp.common.auth`)로만 얻는다. 요청 본문의 userId를 믿지 않는다
+- 사용법은 `corp-api` 스킬과 `reference/backend/CourseApiReference.java`를 본다
+- 소스는 `libs/corp-common`(Java 11용). 없는 API를 추측해서 쓰지 않는다. 소스에서 확인하고, 없으면 질문한다
+- 규칙은 `architecture/CorpRulesTest`(ArchUnit)가 강제한다. 테스트를 약하게 고치지 않는다
 
 ## JPA 규칙
 - **연관관계:** 연관관계는 `fetch = FetchType.LAZY`로 둔다

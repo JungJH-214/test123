@@ -10,6 +10,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.example.corp.common.autoconfigure.CorpCommonAutoConfiguration;
+import com.example.corp.common.error.BizException;
 import com.example.eduhub.auth.config.JsonSecurityErrorHandler;
 import com.example.eduhub.auth.config.SecurityConfig;
 import com.example.eduhub.common.dto.PageResponse;
@@ -18,13 +20,14 @@ import com.example.eduhub.course.domain.CourseSession;
 import com.example.eduhub.course.dto.CourseDetailResponse;
 import com.example.eduhub.course.dto.CourseSummaryResponse;
 import com.example.eduhub.course.dto.SessionResponse;
-import com.example.eduhub.course.exception.CourseNotFoundException;
+import com.example.eduhub.course.exception.CourseErrorCode;
 import com.example.eduhub.course.service.CourseQueryService;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
@@ -34,6 +37,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.test.web.servlet.MockMvc;
 
 @Import({SecurityConfig.class, JsonSecurityErrorHandler.class})
+@ImportAutoConfiguration(CorpCommonAutoConfiguration.class)
 @WebMvcTest(CourseController.class)
 class CourseControllerTest {
 
@@ -50,12 +54,12 @@ class CourseControllerTest {
     mockMvc
         .perform(get("/api/v1/courses"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.content[0].title").value("Java 기초"))
-        .andExpect(jsonPath("$.content[0].category").value("개발"))
-        .andExpect(jsonPath("$.content[0].status").value("OPEN"))
-        .andExpect(jsonPath("$.page").value(0))
-        .andExpect(jsonPath("$.size").value(20))
-        .andExpect(jsonPath("$.totalElements").value(1));
+        .andExpect(jsonPath("$.data.content[0].title").value("Java 기초"))
+        .andExpect(jsonPath("$.data.content[0].category").value("개발"))
+        .andExpect(jsonPath("$.data.content[0].status").value("OPEN"))
+        .andExpect(jsonPath("$.data.page").value(0))
+        .andExpect(jsonPath("$.data.size").value(20))
+        .andExpect(jsonPath("$.data.totalElements").value(1));
   }
 
   @Test
@@ -93,29 +97,31 @@ class CourseControllerTest {
   void getCourse_returnsDetailWithSessions() throws Exception {
     Course course = Course.create("Java 기초", "개발", "입문 과정");
     SessionResponse session =
-        SessionResponse.from(CourseSession.create(course, LocalDate.of(2026, 12, 1), "본사 3층", 20));
+        SessionResponse.of(
+            CourseSession.create(course, LocalDate.of(2026, 12, 1), "본사 3층", 20), 0L);
     given(courseQueryService.getDetail(1L))
         .willReturn(CourseDetailResponse.of(course, List.of(session)));
 
     mockMvc
         .perform(get("/api/v1/courses/1"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.title").value("Java 기초"))
-        .andExpect(jsonPath("$.description").value("입문 과정"))
-        .andExpect(jsonPath("$.sessions[0].startDate").value("2026-12-01"))
-        .andExpect(jsonPath("$.sessions[0].place").value("본사 3층"))
-        .andExpect(jsonPath("$.sessions[0].capacity").value(20))
-        .andExpect(jsonPath("$.sessions[0].remainingSeats").value(20));
+        .andExpect(jsonPath("$.data.title").value("Java 기초"))
+        .andExpect(jsonPath("$.data.description").value("입문 과정"))
+        .andExpect(jsonPath("$.data.sessions[0].startDate").value("2026-12-01"))
+        .andExpect(jsonPath("$.data.sessions[0].place").value("본사 3층"))
+        .andExpect(jsonPath("$.data.sessions[0].capacity").value(20))
+        .andExpect(jsonPath("$.data.sessions[0].remainingSeats").value(20));
   }
 
   @Test
   void getCourse_unknownId_returns404() throws Exception {
-    given(courseQueryService.getDetail(999L)).willThrow(new CourseNotFoundException(999L));
+    given(courseQueryService.getDetail(999L))
+        .willThrow(new BizException(CourseErrorCode.COURSE_NOT_FOUND));
 
     mockMvc
         .perform(get("/api/v1/courses/999"))
         .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.code").value("COURSE_NOT_FOUND"));
+        .andExpect(jsonPath("$.error.code").value("COURSE_NOT_FOUND"));
   }
 
   private void givenEmptyPage() {

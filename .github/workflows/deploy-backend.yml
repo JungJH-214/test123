@@ -1,0 +1,90 @@
+name: Deploy backend (staging)
+
+# 사람이 Actions 화면에서 직접 실행한다. staging Environment의 승인 규칙을 거친다
+on:
+  workflow_dispatch:
+    inputs:
+      rollback:
+        description: "직전 버전으로 되돌리기 (빌드 안 함)"
+        type: boolean
+        default: false
+      version:
+        description: "다시 배포할 버전(SHA 앞 12자리). 비우면 이 커밋을 빌드해 배포"
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+# 배포는 한 번에 하나만. 진행 중인 배포는 취소하지 않고 끝날 때까지 기다린다
+concurrency:
+  group: deploy-staging-backend
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: ${{ !inputs.rollback && inputs.version == '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "11"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: bootJar
+        run: ./gradlew bootJar
+      - name: 버전 이름 붙이기
+        run: |
+          mkdir -p build/deploy
+          jar=$(ls build/libs/*.jar | grep -v -- '-plain.jar$')
+          cp "$jar" "build/deploy/eduhub-${GITHUB_SHA::12}.jar"
+          ls -l build/deploy
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backend-jar
+          path: backend/build/deploy/*.jar
+          if-no-files-found: error
+          retention-days: 30
+
+  deploy:
+    needs: build
+    # 롤백·버전 지정이면 build가 skipped여도 배포한다
+    if: ${{ always() && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
+    runs-on: [self-hosted, windows, eduhub-staging]
+    environment: staging
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - if: ${{ needs.build.result == 'success' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: backend-jar
+          path: ${{ runner.temp }}/backend-jar
+      - name: 배포
+        shell: powershell
+        # 입력값은 식(${{ }})으로 스크립트에 끼워 넣지 않고 env로만 넘긴다 (명령 주입 방지)
+        env:
+          INPUT_ROLLBACK: ${{ inputs.rollback }}
+          INPUT_VERSION: ${{ inputs.version }}
+          DB_URL: ${{ secrets.DB_URL }}
+          DB_USERNAME: ${{ secrets.DB_USERNAME }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          EDUHUB_JWT_SECRET: ${{ secrets.EDUHUB_JWT_SECRET }}
+          EDUHUB_WEB_ROOT: ${{ vars.EDUHUB_WEB_ROOT }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $script = Join-Path $env:GITHUB_WORKSPACE 'scripts\deploy-backend.ps1'
+          if ($env:INPUT_ROLLBACK -eq 'true') {
+            & $script -Rollback
+          } elseif ($env:INPUT_VERSION) {
+            & $script -Version $env:INPUT_VERSION
+          } else {
+            $jar = Get-ChildItem (Join-Path $env:RUNNER_TEMP 'backend-jar') -Filter 'eduhub-*.jar' | Select-Object -First 1
+            & $script -Jar $jar.FullName
+          }
