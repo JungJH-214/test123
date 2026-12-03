@@ -17,7 +17,7 @@ param(
     [switch]$Rollback,
     [string]$Root = 'C:\eduhub',
     [string]$TaskName = 'EduHubBackend',
-    [string]$HealthUrl = 'http://localhost:8080/api/health',
+    [string]$HealthUrl = 'http://localhost:8081/api/health',   # staging 포트 (application-staging.yml, 로컬 개발 8080과 분리)
     [int]$HealthTimeoutSec = 90,
     [int]$Keep = 5
 )
@@ -71,6 +71,10 @@ function Stop-App {
 
 function Start-AppWith([string]$JarName) {
     Stop-App
+    # 다른 프로세스(예: 로컬 개발 서버)가 포트를 잡고 있으면 헬스 체크가 그쪽 응답으로 잘못 통과한다
+    $port = ([uri]$HealthUrl).Port
+    $owner = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($owner) { throw "포트 $port 를 다른 프로세스(PID $($owner.OwningProcess))가 쓰고 있습니다. 멈춘 뒤 다시 배포하세요." }
     Copy-Item (Join-Path $releases $JarName) $appJar -Force
     Start-ScheduledTask -TaskName $TaskName
 }
@@ -78,6 +82,8 @@ function Start-AppWith([string]$JarName) {
 function Test-Health {
     $deadline = (Get-Date).AddSeconds($HealthTimeoutSec)
     while ((Get-Date) -lt $deadline) {
+        # 작업이 멈췄으면(기동 실패) 더 기다리지 않는다
+        if ((Get-ScheduledTask -TaskName $TaskName).State -ne 'Running') { return $false }
         try {
             $r = Invoke-WebRequest -Uri $HealthUrl -UseBasicParsing -TimeoutSec 5
             if ($r.StatusCode -eq 200) { return $true }
