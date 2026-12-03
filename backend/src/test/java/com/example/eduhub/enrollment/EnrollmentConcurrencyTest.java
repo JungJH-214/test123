@@ -12,6 +12,11 @@ import com.example.eduhub.enrollment.dto.EnrollmentResponse;
 import com.example.eduhub.enrollment.exception.SessionFullException;
 import com.example.eduhub.enrollment.repository.EnrollmentRepository;
 import com.example.eduhub.enrollment.service.EnrollmentCommandService;
+import com.example.eduhub.notification.NotificationTestSupport;
+import com.example.eduhub.notification.config.NotificationAsyncConfig;
+import com.example.eduhub.notification.domain.Notification;
+import com.example.eduhub.notification.domain.NotificationType;
+import com.example.eduhub.notification.repository.NotificationRepository;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -27,9 +32,12 @@ import java.util.stream.Collectors;
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
@@ -48,10 +56,22 @@ class EnrollmentConcurrencyTest {
   @Autowired private EnrollmentRepository enrollmentRepository;
   @Autowired private CourseRepository courseRepository;
   @Autowired private CourseSessionRepository courseSessionRepository;
+  @Autowired private NotificationRepository notificationRepository;
+
+  @Autowired
+  @Qualifier(NotificationAsyncConfig.EXECUTOR)
+  private ThreadPoolTaskExecutor notificationExecutor;
+
   @PersistenceContext private EntityManager entityManager;
+
+  @BeforeEach
+  void clearBefore() {
+    clearNotifications();
+  }
 
   @AfterEach
   void cleanUp() {
+    clearNotifications();
     enrollmentRepository.deleteAllInBatch();
     courseSessionRepository.deleteAllInBatch();
     courseRepository.deleteAllInBatch();
@@ -84,6 +104,7 @@ class EnrollmentConcurrencyTest {
         .hasSize(10)
         .containsOnlyNulls();
     assertWaitingNumbersFollowIdOrder(session.getId(), result);
+    assertNotifications(1L, 1100L, confirmedResponses(result), 0L);
   }
 
   @Test
@@ -108,6 +129,47 @@ class EnrollmentConcurrencyTest {
     assertThat(result.rejected).isEqualTo(94);
     assertThat(result.otherErrors).isEmpty();
     assertWaitingNumbers(result);
+    // 사원 1001~1009는 저장소로 직접 넣어 알림이 없다. 알림은 이번 신청의 확정 응답 몫뿐이다.
+    assertNotifications(1L, 1100L, confirmedResponses(result), 0L);
+  }
+
+  private long confirmedResponses(Result result) {
+    return result.responses.stream()
+        .filter(r -> r.getStatus() == EnrollmentStatus.CONFIRMED)
+        .count();
+  }
+
+  private void clearNotifications() {
+    NotificationTestSupport.awaitIdle(notificationExecutor);
+    notificationRepository.deleteAllInBatch();
+  }
+
+  /** 알림 풀이 빌 때까지 기다린 뒤, 사원 범위의 알림 건수와 사원·유형별 중복 없음을 확인한다. */
+  private void assertNotifications(
+      long fromEmployeeId, long toEmployeeId, long expectedConfirmed, long expectedPromoted) {
+    NotificationTestSupport.awaitIdle(notificationExecutor);
+    List<Notification> notifications =
+        notificationRepository.findAll().stream()
+            .filter(n -> n.getEmployeeId() >= fromEmployeeId && n.getEmployeeId() <= toEmployeeId)
+            .collect(Collectors.toList());
+    assertThat(
+            notifications.stream()
+                .filter(n -> n.getType() == NotificationType.ENROLLMENT_CONFIRMED)
+                .count())
+        .as("ENROLLMENT_CONFIRMED 알림 수")
+        .isEqualTo(expectedConfirmed);
+    assertThat(
+            notifications.stream()
+                .filter(n -> n.getType() == NotificationType.WAITING_PROMOTED)
+                .count())
+        .as("WAITING_PROMOTED 알림 수")
+        .isEqualTo(expectedPromoted);
+    assertThat(
+            notifications.stream()
+                .collect(Collectors.groupingBy(n -> n.getEmployeeId() + ":" + n.getType()))
+                .values())
+        .as("사원·유형별 중복 없음")
+        .allMatch(group -> group.size() == 1);
   }
 
   private void assertWaitingNumbers(Result result) {

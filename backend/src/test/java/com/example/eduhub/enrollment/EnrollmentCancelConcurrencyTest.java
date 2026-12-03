@@ -13,6 +13,11 @@ import com.example.eduhub.enrollment.exception.EnrollmentAlreadyCancelledExcepti
 import com.example.eduhub.enrollment.exception.SessionFullException;
 import com.example.eduhub.enrollment.repository.EnrollmentRepository;
 import com.example.eduhub.enrollment.service.EnrollmentCommandService;
+import com.example.eduhub.notification.NotificationTestSupport;
+import com.example.eduhub.notification.config.NotificationAsyncConfig;
+import com.example.eduhub.notification.domain.Notification;
+import com.example.eduhub.notification.domain.NotificationType;
+import com.example.eduhub.notification.repository.NotificationRepository;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -30,9 +35,12 @@ import java.util.stream.Collectors;
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -51,13 +59,25 @@ class EnrollmentCancelConcurrencyTest {
   @Autowired private CourseRepository courseRepository;
   @Autowired private CourseSessionRepository courseSessionRepository;
   @Autowired private PlatformTransactionManager transactionManager;
+  @Autowired private NotificationRepository notificationRepository;
+
+  @Autowired
+  @Qualifier(NotificationAsyncConfig.EXECUTOR)
+  private ThreadPoolTaskExecutor notificationExecutor;
+
   @PersistenceContext private EntityManager entityManager;
 
   private final List<Long> sessionIds = new ArrayList<>();
   private final List<Long> courseIds = new ArrayList<>();
 
+  @BeforeEach
+  void clearBefore() {
+    clearNotifications();
+  }
+
   @AfterEach
   void cleanUp() {
+    clearNotifications();
     if (sessionIds.isEmpty() && courseIds.isEmpty()) {
       return;
     }
@@ -113,6 +133,7 @@ class EnrollmentCancelConcurrencyTest {
     assertThat(confirmedAmong(sessionId, 101L, 150L)).isZero();
     // D-04: 신규 대기자는 기존 마지막 대기자(사원 15)보다 뒤 순번(큰 ID)
     assertThat(waitingIdsAmong(sessionId, 101L, 150L)).allMatch(id -> id > ids.get(15L));
+    assertNotifications(1L, 200L, CAPACITY, confirmedAmong(sessionId, 11L, 15L));
   }
 
   /**
@@ -153,6 +174,7 @@ class EnrollmentCancelConcurrencyTest {
     assertThat(outcome.succeeded).isEqualTo(3);
     assertThat(outcome.errors).hasSize(47);
     assertThat(waitingIdsAmong(sessionId, 101L, 150L)).hasSize(3).allMatch(id -> id > ids.get(15L));
+    assertNotifications(1L, 200L, CAPACITY, confirmedAmong(sessionId, 11L, 15L));
   }
 
   /**
@@ -180,6 +202,7 @@ class EnrollmentCancelConcurrencyTest {
     assertThat(statusOf(ids.get(14L))).isEqualTo(EnrollmentStatus.WAITING);
     assertThat(count(sessionId, EnrollmentStatus.CONFIRMED)).isEqualTo(12);
     assertThat(count(sessionId, EnrollmentStatus.WAITING)).isEqualTo(2);
+    assertNotifications(1L, 200L, CAPACITY, confirmedAmong(sessionId, 11L, 15L));
   }
 
   @Test
@@ -204,6 +227,7 @@ class EnrollmentCancelConcurrencyTest {
     }
     assertThat(count(sessionId, EnrollmentStatus.CONFIRMED)).isEqualTo(10);
     assertThat(count(sessionId, EnrollmentStatus.WAITING)).isEqualTo(4);
+    assertNotifications(1L, 200L, CAPACITY, confirmedAmong(sessionId, 11L, 15L));
   }
 
   // 최종 상태만 단언한다. 승급 순서(ID 순)는 R1·R2·R4와 T1의 EnrollmentRepositoryTest가 맡는다.
@@ -226,6 +250,7 @@ class EnrollmentCancelConcurrencyTest {
     }
     assertThat(count(sessionId, EnrollmentStatus.CONFIRMED)).isEqualTo(5);
     assertThat(count(sessionId, EnrollmentStatus.WAITING)).isZero();
+    assertNotifications(1L, 200L, CAPACITY, confirmedAmong(sessionId, 11L, 15L));
   }
 
   @Test
@@ -242,6 +267,7 @@ class EnrollmentCancelConcurrencyTest {
     assertThat(again.getStatus()).isEqualTo(EnrollmentStatus.WAITING);
     assertThat(again.getId()).isNotEqualTo(ids.get(1L));
     assertThat(again.getWaitingNumber()).isEqualTo((int) waitingBefore + 1);
+    assertNotifications(1L, 200L, CAPACITY, confirmedAmong(sessionId, 11L, 15L));
   }
 
   /**
@@ -267,6 +293,41 @@ class EnrollmentCancelConcurrencyTest {
     assertThat(count(sessionId, EnrollmentStatus.CONFIRMED)).isEqualTo(1);
     assertThat(count(sessionId, EnrollmentStatus.COMPLETED)).isEqualTo(1);
     assertThat(count(sessionId, EnrollmentStatus.WAITING)).isEqualTo(1);
+    // 사원 1~4는 저장소로 직접 넣어 확정 알림이 없다. 승급자(사원 3) 1건만 있다.
+    assertNotifications(1L, 200L, 0L, confirmedAmong(sessionId, 3L, 4L));
+  }
+
+  private void clearNotifications() {
+    NotificationTestSupport.awaitIdle(notificationExecutor);
+    notificationRepository.deleteAllInBatch();
+  }
+
+  /** 알림 풀이 빌 때까지 기다린 뒤, 사원 범위의 알림 건수와 사원·유형별 중복 없음을 확인한다. */
+  private void assertNotifications(
+      long fromEmployeeId, long toEmployeeId, long expectedConfirmed, long expectedPromoted) {
+    NotificationTestSupport.awaitIdle(notificationExecutor);
+    List<Notification> notifications =
+        notificationRepository.findAll().stream()
+            .filter(n -> n.getEmployeeId() >= fromEmployeeId && n.getEmployeeId() <= toEmployeeId)
+            .collect(Collectors.toList());
+    assertThat(
+            notifications.stream()
+                .filter(n -> n.getType() == NotificationType.ENROLLMENT_CONFIRMED)
+                .count())
+        .as("ENROLLMENT_CONFIRMED 알림 수")
+        .isEqualTo(expectedConfirmed);
+    assertThat(
+            notifications.stream()
+                .filter(n -> n.getType() == NotificationType.WAITING_PROMOTED)
+                .count())
+        .as("WAITING_PROMOTED 알림 수")
+        .isEqualTo(expectedPromoted);
+    assertThat(
+            notifications.stream()
+                .collect(Collectors.groupingBy(n -> n.getEmployeeId() + ":" + n.getType()))
+                .values())
+        .as("사원·유형별 중복 없음")
+        .allMatch(group -> group.size() == 1);
   }
 
   private Long saveEnrollment(CourseSession session, Long employeeId, EnrollmentStatus status) {

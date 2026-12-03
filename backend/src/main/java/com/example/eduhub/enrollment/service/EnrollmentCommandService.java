@@ -8,6 +8,8 @@ import com.example.eduhub.course.repository.CourseSessionRepository;
 import com.example.eduhub.enrollment.domain.Enrollment;
 import com.example.eduhub.enrollment.domain.EnrollmentStatus;
 import com.example.eduhub.enrollment.dto.EnrollmentResponse;
+import com.example.eduhub.enrollment.event.ConfirmReason;
+import com.example.eduhub.enrollment.event.EnrollmentConfirmedEvent;
 import com.example.eduhub.enrollment.exception.CancelDeadlinePassedException;
 import com.example.eduhub.enrollment.exception.DuplicateEnrollmentException;
 import com.example.eduhub.enrollment.exception.EnrollmentNotFoundException;
@@ -18,6 +20,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,6 +42,8 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>확정 수(D-05): 신청 판정과 승급 모두 {@link #countSeatsTaken}으로 센다. 확정(CONFIRMED)과 수료(COMPLETED) 합계이며, 수료
  * 처리로는 자리가 비지 않는다. 두 곳이 다른 기준을 쓰면 수료자가 있는 회차에서 정원을 넘겨 승급하므로 이 메서드 하나만 쓴다.
+ *
+ * <p>알림(FR-09): 확정·승급마다 {@link EnrollmentConfirmedEvent}를 발행한다. 롤백되면 받는 쪽이 실행되지 않는다.
  */
 @Service
 @RequiredArgsConstructor
@@ -48,6 +53,7 @@ public class EnrollmentCommandService {
   private final CourseSessionRepository courseSessionRepository;
   private final EnrollmentRepository enrollmentRepository;
   private final Clock clock;
+  private final ApplicationEventPublisher eventPublisher;
 
   public EnrollmentResponse enroll(Long sessionId, Long employeeId) {
     CourseSession session =
@@ -65,6 +71,9 @@ public class EnrollmentCommandService {
     Decision decision = decide(session);
     Enrollment saved =
         save(Enrollment.create(session, employeeId, decision.status), sessionId, employeeId);
+    if (decision.status == EnrollmentStatus.CONFIRMED) {
+      eventPublisher.publishEvent(EnrollmentConfirmedEvent.of(saved, ConfirmReason.APPLIED));
+    }
     if (decision.status == EnrollmentStatus.WAITING) {
       return EnrollmentResponse.waiting(saved, Math.toIntExact(decision.waitingBefore + 1));
     }
@@ -122,6 +131,7 @@ public class EnrollmentCommandService {
       next.get().confirmFromWaiting();
       // 다음 WAITING 조회가 방금 확정한 행을 건너뛰도록 자동 flush에 기대지 않고 명시적으로 반영한다
       enrollmentRepository.flush();
+      eventPublisher.publishEvent(EnrollmentConfirmedEvent.of(next.get(), ConfirmReason.PROMOTED));
       confirmed++;
     }
   }

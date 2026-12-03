@@ -21,6 +21,8 @@ import com.example.eduhub.course.repository.CourseSessionRepository;
 import com.example.eduhub.enrollment.domain.Enrollment;
 import com.example.eduhub.enrollment.domain.EnrollmentStatus;
 import com.example.eduhub.enrollment.dto.EnrollmentResponse;
+import com.example.eduhub.enrollment.event.ConfirmReason;
+import com.example.eduhub.enrollment.event.EnrollmentConfirmedEvent;
 import com.example.eduhub.enrollment.exception.CancelDeadlinePassedException;
 import com.example.eduhub.enrollment.exception.DuplicateEnrollmentException;
 import com.example.eduhub.enrollment.exception.EnrollmentAlreadyCancelledException;
@@ -47,6 +49,7 @@ import org.mockito.ArgumentMatcher;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -58,6 +61,7 @@ class EnrollmentCommandServiceTest {
 
   @Mock private CourseSessionRepository courseSessionRepository;
   @Mock private EnrollmentRepository enrollmentRepository;
+  @Mock private ApplicationEventPublisher eventPublisher;
   private EnrollmentCommandService service;
 
   @BeforeEach
@@ -69,7 +73,92 @@ class EnrollmentCommandServiceTest {
     return new EnrollmentCommandService(
         courseSessionRepository,
         enrollmentRepository,
-        Clock.fixed(Instant.parse(instant), ZoneOffset.UTC));
+        Clock.fixed(Instant.parse(instant), ZoneOffset.UTC),
+        eventPublisher);
+  }
+
+  // ---- FR-09 확정 이벤트 발행 ----
+
+  @Test
+  void enroll_seatAvailable_publishesApplied() {
+    givenSession(10);
+    givenCounts(9, 0);
+    givenSaveReturnsArgument();
+
+    service.enroll(SESSION_ID, EMPLOYEE_ID);
+
+    ArgumentCaptor<EnrollmentConfirmedEvent> captor =
+        ArgumentCaptor.forClass(EnrollmentConfirmedEvent.class);
+    verify(eventPublisher, times(1)).publishEvent(captor.capture());
+    assertThat(captor.getValue().getReason()).isEqualTo(ConfirmReason.APPLIED);
+    assertThat(captor.getValue().getEmployeeId()).isEqualTo(EMPLOYEE_ID);
+    assertThat(captor.getValue().getSessionId()).isEqualTo(SESSION_ID);
+  }
+
+  @Test
+  void enroll_waiting_publishesNothing() {
+    givenSession(10);
+    givenCounts(10, 0);
+    givenSaveReturnsArgument();
+
+    service.enroll(SESSION_ID, EMPLOYEE_ID);
+
+    verify(eventPublisher, never()).publishEvent(any(Object.class));
+  }
+
+  @Test
+  void enroll_full_publishesNothing() {
+    givenSession(10);
+    givenCounts(10, 5);
+
+    assertThatThrownBy(() -> service.enroll(SESSION_ID, EMPLOYEE_ID))
+        .isInstanceOf(SessionFullException.class);
+    verify(eventPublisher, never()).publishEvent(any(Object.class));
+  }
+
+  @Test
+  void cancel_promotesWaiting_publishesPromoted() {
+    CourseSession session = givenSession(10);
+    givenEnrollment(session, EnrollmentStatus.CONFIRMED);
+    Enrollment waiting = Enrollment.create(session, 8L, EnrollmentStatus.WAITING);
+    givenSeatsTaken(9L);
+    given(
+            enrollmentRepository.findFirstBySessionIdAndStatusOrderByIdAsc(
+                SESSION_ID, EnrollmentStatus.WAITING))
+        .willReturn(Optional.of(waiting));
+
+    service.cancel(ENROLLMENT_ID, EMPLOYEE_ID);
+
+    ArgumentCaptor<EnrollmentConfirmedEvent> captor =
+        ArgumentCaptor.forClass(EnrollmentConfirmedEvent.class);
+    verify(eventPublisher, times(1)).publishEvent(captor.capture());
+    assertThat(captor.getValue().getReason()).isEqualTo(ConfirmReason.PROMOTED);
+    assertThat(captor.getValue().getEmployeeId()).isEqualTo(8L);
+    assertThat(captor.getValue().getSessionId()).isEqualTo(SESSION_ID);
+  }
+
+  @Test
+  void enroll_promotesWaitingFirst_publishesPromotedThenApplied() {
+    CourseSession session = givenSession(10);
+    Enrollment w1 = Enrollment.create(session, 21L, EnrollmentStatus.WAITING);
+    // 승급 전 확정 9, 승급 뒤 판정 시점에는 10 미만으로 두어 본인도 확정되게 한다
+    givenSeatsTaken(9L, 9L);
+    given(
+            enrollmentRepository.findFirstBySessionIdAndStatusOrderByIdAsc(
+                SESSION_ID, EnrollmentStatus.WAITING))
+        .willReturn(Optional.of(w1));
+    givenSaveReturnsArgument();
+
+    service.enroll(SESSION_ID, EMPLOYEE_ID);
+
+    ArgumentCaptor<EnrollmentConfirmedEvent> captor =
+        ArgumentCaptor.forClass(EnrollmentConfirmedEvent.class);
+    verify(eventPublisher, times(2)).publishEvent(captor.capture());
+    List<EnrollmentConfirmedEvent> events = captor.getAllValues();
+    assertThat(events.get(0).getReason()).isEqualTo(ConfirmReason.PROMOTED);
+    assertThat(events.get(0).getEmployeeId()).isEqualTo(21L);
+    assertThat(events.get(1).getReason()).isEqualTo(ConfirmReason.APPLIED);
+    assertThat(events.get(1).getEmployeeId()).isEqualTo(EMPLOYEE_ID);
   }
 
   @Test

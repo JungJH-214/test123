@@ -13,6 +13,9 @@ import com.example.eduhub.enrollment.exception.SessionFullException;
 import com.example.eduhub.enrollment.repository.EnrollmentRepository;
 import com.example.eduhub.enrollment.service.EnrollmentCommandService;
 import com.example.eduhub.enrollment.service.RosterService;
+import com.example.eduhub.notification.NotificationTestSupport;
+import com.example.eduhub.notification.config.NotificationAsyncConfig;
+import com.example.eduhub.notification.repository.NotificationRepository;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -29,9 +32,12 @@ import java.util.stream.Collectors;
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.test.context.ActiveProfiles;
 
 /** FR-08 수료 처리의 실제 DB 확인(W-3, W-4). 로컬 PostgreSQL(pgtest)이 필요하다. */
@@ -47,13 +53,30 @@ class RosterCompletionPgTest {
   @Autowired private EnrollmentRepository enrollmentRepository;
   @Autowired private CourseRepository courseRepository;
   @Autowired private CourseSessionRepository courseSessionRepository;
+  @Autowired private NotificationRepository notificationRepository;
+
+  @Autowired
+  @Qualifier(NotificationAsyncConfig.EXECUTOR)
+  private ThreadPoolTaskExecutor notificationExecutor;
+
   @PersistenceContext private EntityManager entityManager;
+
+  @BeforeEach
+  void clearBefore() {
+    clearNotifications();
+  }
 
   @AfterEach
   void cleanUp() {
+    clearNotifications();
     enrollmentRepository.deleteAllInBatch();
     courseSessionRepository.deleteAllInBatch();
     courseRepository.deleteAllInBatch();
+  }
+
+  private void clearNotifications() {
+    NotificationTestSupport.awaitIdle(notificationExecutor);
+    notificationRepository.deleteAllInBatch();
   }
 
   /** W-3: 같은 임직원의 취소 건(작은 ID)과 재신청 건(큰 ID)이 있으면 재신청 건이 수료된다. */
