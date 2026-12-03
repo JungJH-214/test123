@@ -16,7 +16,9 @@
     ],
     "ask": [
       "Bash(git push *)",
-      "Bash(docker *)"
+      "Bash(docker *)",
+      "Edit(./.github/workflows/**)",
+      "Bash(gh workflow run *)"
     ],
     "deny": [
       "Read(./.env)",
@@ -31,13 +33,16 @@
       "Bash(tail * .env)",
       "Bash(less .env)",
       "Bash(grep * .env)",
-      "Read(./backend/src/main/resources/application-prod.yml)",
       "Bash(git push --force*)",
       "Bash(git push * --force*)",
       "Bash(./gradlew flywayClean*)",
       "Bash(ssh *)",
       "Bash(psql *)",
-      "Bash(*psql.exe*)"
+      "Bash(*psql.exe*)",
+      "Read(./.env.staging)",
+      "Read(./.env.prod*)",
+      "Bash(*deploy-backend*)",
+      "Bash(*deploy-frontend*)"
     ]
   },
   "hooks": {
