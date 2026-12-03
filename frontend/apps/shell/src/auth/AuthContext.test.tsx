@@ -2,14 +2,16 @@ import type { UserResponse } from '@eduhub/api-client';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fetchMe } from '../api/clients';
-import { tokenStore, UNAUTHORIZED_EVENT } from '../api/http';
+import { authApi, tokenStore, UNAUTHORIZED_EVENT } from '@eduhub/api-client';
 import { AuthProvider, LoginLocationState, useAuth } from './AuthContext';
 
-vi.mock('../api/clients', () => ({
-  authApi: { login: vi.fn() },
-  fetchMe: vi.fn(),
+// 토큰 저장소와 이벤트 이름은 실제 것을 쓰고, 서버 호출(authApi)만 바꾼다.
+vi.mock('@eduhub/api-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@eduhub/api-client')>()),
+  authApi: { login: vi.fn(), me: vi.fn() },
 }));
+
+const fetchMe = vi.mocked(authApi.me);
 
 const USER: UserResponse = { id: 1, employeeNo: 'E0001', name: '사원1', role: 'EMPLOYEE' };
 
@@ -47,12 +49,12 @@ function fireUnauthorized() {
 describe('AuthProvider', () => {
   beforeEach(() => {
     localStorage.clear();
-    vi.mocked(fetchMe).mockReset();
+    fetchMe.mockReset();
   });
 
   it('401을 받으면 원래 경로를 state.from에 담아 로그인 화면으로 보내고 만료로 표시한다', async () => {
     tokenStore.save('token', USER);
-    vi.mocked(fetchMe).mockResolvedValue({ data: USER } as Awaited<ReturnType<typeof fetchMe>>);
+    fetchMe.mockResolvedValue({ data: USER } as Awaited<ReturnType<typeof fetchMe>>);
     renderAt('/admin/courses/3?tab=sessions');
     await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent('사원1'));
 
@@ -88,7 +90,7 @@ describe('AuthProvider', () => {
 
   it('로그인 상태에서 401이 두 번 와도 원래 가려던 곳과 만료 표시를 유지한다', async () => {
     tokenStore.save('token', USER);
-    vi.mocked(fetchMe).mockResolvedValue({ data: USER } as Awaited<ReturnType<typeof fetchMe>>);
+    fetchMe.mockResolvedValue({ data: USER } as Awaited<ReturnType<typeof fetchMe>>);
     renderAt('/admin');
     await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent('사원1'));
 
@@ -103,7 +105,7 @@ describe('AuthProvider', () => {
   it('확인 중에 다른 계정으로 로그인했으면 늦게 온 /api/me 응답을 쓰지 않는다', async () => {
     tokenStore.save('old-token', USER);
     let resolveMe: (value: Awaited<ReturnType<typeof fetchMe>>) => void = () => {};
-    vi.mocked(fetchMe).mockReturnValue(new Promise((resolve) => (resolveMe = resolve)));
+    fetchMe.mockReturnValue(new Promise((resolve) => (resolveMe = resolve)));
     renderAt('/');
 
     const admin: UserResponse = { id: 3, employeeNo: 'A0001', name: '관리자', role: 'ADMIN' };

@@ -20,7 +20,7 @@ import {
 import { useState } from 'react';
 import { useCancelEnrollment } from '../hooks/useCancelEnrollment';
 import { useMyEnrollments } from '../hooks/useMyEnrollments';
-import { ConfirmDialog } from '../pages/admin/ConfirmDialog';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 
 type Filter = 'ALL' | MyEnrollmentsStatusEnum;
 
@@ -200,3 +200,5 @@ export function MyEnrollmentsPage() {
     </Box>
   );
 }
+
+export default MyEnrollmentsPage;

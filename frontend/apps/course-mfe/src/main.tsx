@@ -1,21 +1,20 @@
-import { CssBaseline, ThemeProvider } from '@mui/material';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter } from 'react-router-dom';
-import { App } from './App';
-import { AuthProvider } from './auth/AuthContext';
-import { theme } from './theme';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { CourseDetailPage } from './pages/CourseDetailPage';
+import { CourseListPage } from './pages/CourseListPage';
 
-// AuthProvider는 로그인 화면으로 보내려고 useNavigate를 쓰므로 BrowserRouter 안에 둔다.
+/**
+ * 단독 실행용 진입점(npm run dev). 셸 없이 과정 목록·상세만 띄워 본다.
+ * 셸에 붙을 때는 이 파일을 쓰지 않고 remoteEntry.js로 노출한 화면만 쓴다. 테마·로그인은 셸이 맡는다.
+ */
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
-      <BrowserRouter>
-        <AuthProvider>
-          <App />
-        </AuthProvider>
-      </BrowserRouter>
-    </ThemeProvider>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<CourseListPage />} />
+        <Route path="/courses/:courseId" element={<CourseDetailPage />} />
+      </Routes>
+    </BrowserRouter>
   </StrictMode>,
 );

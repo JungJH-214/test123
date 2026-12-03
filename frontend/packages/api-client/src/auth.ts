@@ -1,4 +1,4 @@
-import type { UserResponse } from '@eduhub/api-client';
+import type { UserResponse } from './generated';
 import axios from 'axios';
 
 const TOKEN_KEY = 'eduhub.accessToken';

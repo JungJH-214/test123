@@ -1,8 +1,7 @@
 import type { UserResponse } from '@eduhub/api-client';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Location, useLocation, useNavigate } from 'react-router-dom';
-import { authApi, fetchMe } from '../api/clients';
-import { tokenStore, UNAUTHORIZED_EVENT } from '../api/http';
+import { authApi, tokenStore, UNAUTHORIZED_EVENT } from '@eduhub/api-client';
 
 export const LOGIN_PATH = '/login';
 
@@ -66,7 +65,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     let cancelled = false;
-    fetchMe()
+    authApi
+      .me()
       .then((response) => {
         // 확인하는 사이 로그아웃하거나 다른 계정으로 로그인했으면 이 응답을 쓰지 않는다.
         if (!cancelled && tokenStore.getToken() === sentToken) {

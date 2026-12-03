@@ -1,6 +1,5 @@
 import { useCallback, useState } from 'react';
-import { enrollmentApi } from '../api/clients';
-import { toErrorMessage, toErrorResponse } from '../api/errorMessage';
+import { enrollmentApi, toErrorMessage, toErrorResponse } from '@eduhub/api-client';
 
 /** 신청 결과. 대기면 신청 시점의 대기 순번(FR-05)을 담는다. */
 export type EnrollOutcome = { status: 'CONFIRMED' } | { status: 'WAITING'; waitingNumber: number | null };

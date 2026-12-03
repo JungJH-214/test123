@@ -1,6 +1,5 @@
 import { useCallback, useState } from 'react';
-import { enrollmentApi } from '../api/clients';
-import { toErrorMessage } from '../api/errorMessage';
+import { enrollmentApi, toErrorMessage } from '@eduhub/api-client';
 
 export interface UseCancelEnrollmentResult {
   submitting: boolean;

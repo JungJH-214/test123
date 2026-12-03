@@ -1,4 +1,4 @@
-import { UserResponseRoleEnum } from '@eduhub/api-client';
+import { SessionResponse, tokenStore, UserResponseRoleEnum } from '@eduhub/api-client';
 import {
   Alert,
   Box,
@@ -16,9 +16,8 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
+import { ReactNode } from 'react';
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
-import { useAuth } from '../auth/AuthContext';
-import { EnrollButton } from '../enrollment/EnrollButton';
 import { useCourseDetail } from '../hooks/useCourseDetail';
 import { courseEditPath, rosterPath } from '../routes';
 
@@ -32,16 +31,24 @@ const SESSION_STATUS_LABELS: Record<string, string> = {
   CLOSED: '종료',
 };
 
+export interface CourseDetailPageProps {
+  /**
+   * 회차 행 끝에 그릴 동작. 셸이 신청 버튼(enrollment-mfe)을 조립해 넘긴다. 없으면 그 칸을 그리지 않는다.
+   * onChanged는 신청 등으로 회차 정보가 바뀌었을 때 불러, 상세를 다시 불러오게 한다.
+   */
+  renderSessionAction?: (session: SessionResponse, onChanged: () => void) => ReactNode;
+}
+
 /**
  * 과정 상세와 회차 목록 화면 (FR-02). 서버 데이터는 useCourseDetail로만 가져온다.
- * 회차마다 신청 버튼(FR-04·05)을 두고, 종료된 과정에는 두지 않는다. 관리자에게는 과정 수정과 회차별 명단 링크를 보여 준다.
+ * 회차마다 셸이 넘긴 동작(신청 버튼, FR-04·05)을 두고, 종료된 과정에는 두지 않는다.
+ * 관리자에게는 과정 수정과 회차별 명단 링크를 보여 준다. 로그인 정보는 공유 토큰 저장소에서 읽는다(셸이 로그인을 맡는다).
  */
-export function CourseDetailPage() {
+export function CourseDetailPage({ renderSessionAction }: CourseDetailPageProps) {
   const { courseId } = useParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
   const { data, loading, error, notFound, reload } = useCourseDetail(Number(courseId));
-  const isAdmin = user?.role === UserResponseRoleEnum.Admin;
+  const isAdmin = tokenStore.getUser()?.role === UserResponseRoleEnum.Admin;
 
   const backButton = (
     <Button variant="outlined" onClick={() => navigate('/')} sx={{ mb: 2 }}>
@@ -79,6 +86,8 @@ export function CourseDetailPage() {
 
   const sessions = data.sessions ?? [];
   const courseClosed = data.status === 'CLOSED';
+  // 신청 칸은 셸이 동작을 넘겼고 과정이 운영 중일 때만 둔다.
+  const showAction = renderSessionAction != null && !courseClosed;
 
   return (
     <Box sx={{ p: 3 }}>
@@ -132,14 +141,14 @@ export function CourseDetailPage() {
                 <TableCell>장소</TableCell>
                 <TableCell align="right">남은 자리/정원</TableCell>
                 <TableCell>상태</TableCell>
-                {!courseClosed && <TableCell>신청</TableCell>}
+                {showAction && <TableCell>신청</TableCell>}
                 {isAdmin && <TableCell>관리</TableCell>}
               </TableRow>
             </TableHead>
             <TableBody>
               {sessions.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={4 + (courseClosed ? 0 : 1) + (isAdmin ? 1 : 0)} align="center">
+                  <TableCell colSpan={4 + (showAction ? 1 : 0) + (isAdmin ? 1 : 0)} align="center">
                     등록된 회차가 없습니다.
                   </TableCell>
                 </TableRow>
@@ -159,10 +168,10 @@ export function CourseDetailPage() {
                         variant="outlined"
                       />
                     </TableCell>
-                    {!courseClosed && (
+                    {showAction && (
                       <TableCell>
-                        {session.status === 'OPEN' && session.id != null ? (
-                          <EnrollButton sessionId={session.id} onEnrolled={reload} />
+                        {session.status === 'OPEN' ? (
+                          renderSessionAction(session, reload)
                         ) : (
                           '-'
                         )}
@@ -187,3 +196,5 @@ export function CourseDetailPage() {
     </Box>
   );
 }
+
+export default CourseDetailPage;

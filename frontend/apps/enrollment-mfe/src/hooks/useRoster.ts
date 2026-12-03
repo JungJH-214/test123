@@ -1,7 +1,6 @@
 import type { RosterResponse } from '@eduhub/api-client';
 import { useCallback, useEffect, useState } from 'react';
-import { rosterApi } from '../api/clients';
-import { toErrorMessage } from '../api/errorMessage';
+import { rosterApi, toErrorMessage } from '@eduhub/api-client';
 
 export interface UseRosterResult {
   data: RosterResponse | null;

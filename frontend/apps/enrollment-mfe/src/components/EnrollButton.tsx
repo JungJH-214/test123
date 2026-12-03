@@ -1,9 +1,16 @@
+import { tokenStore } from '@eduhub/api-client';
 import { Button, Stack, Typography } from '@mui/material';
-import { Link as RouterLink, useLocation } from 'react-router-dom';
-import { LOGIN_PATH, LoginLocationState, useAuth } from '../auth/AuthContext';
+import { Link as RouterLink, useLocation, type Location } from 'react-router-dom';
 import { useEnroll } from '../hooks/useEnroll';
 
-interface EnrollButtonProps {
+/** 셸의 로그인 화면 경로. 셸이 로그인 뒤 state.from으로 돌려보낸다(셸 AuthContext의 LOGIN_PATH·LoginLocationState와 같은 약속). */
+export const LOGIN_PATH = '/login';
+
+export interface LoginLocationState {
+  from: Location;
+}
+
+export interface EnrollButtonProps {
   sessionId: number;
   /** 신청에 성공하면 부른다(회차의 남은 자리를 다시 불러오는 등). */
   onEnrolled?: () => void;
@@ -14,13 +21,14 @@ interface EnrollButtonProps {
  * - 로그인하지 않았으면 "로그인 후 신청"(로그인 화면으로, 돌아올 곳은 지금 화면)
  * - 신청 결과: 확정이면 "신청이 확정되었습니다", 대기면 "대기 N번으로 등록되었습니다"
  * - 409 중복이면 "이미 신청한 회차입니다"
+ * 로그인 여부는 셸과 공유하는 토큰 저장소(@eduhub/api-client의 tokenStore)로 판단한다.
  */
 export function EnrollButton({ sessionId, onEnrolled }: EnrollButtonProps) {
-  const { user } = useAuth();
+  const loggedIn = tokenStore.getToken() != null;
   const location = useLocation();
   const { submitting, outcome, error, enroll } = useEnroll(sessionId, onEnrolled);
 
-  if (!user) {
+  if (!loggedIn) {
     const state: LoginLocationState = { from: location };
     return (
       <Button size="small" variant="outlined" component={RouterLink} to={LOGIN_PATH} state={state}>
@@ -54,3 +62,5 @@ export function EnrollButton({ sessionId, onEnrolled }: EnrollButtonProps) {
     </Stack>
   );
 }
+
+export default EnrollButton;
