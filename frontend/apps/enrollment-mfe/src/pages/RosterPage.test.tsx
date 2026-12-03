@@ -29,14 +29,12 @@ const ROSTER: RosterResponse = {
   ],
 };
 
-type Resolved<T extends (...args: never[]) => unknown> = Awaited<ReturnType<T>>;
-
-function ok<T>(data: T) {
-  return { data } as Resolved<typeof rosterApi.getRoster> & { data: T };
+function ok<T>(data: T): never {
+  return { data: { success: true, data } } as never;
 }
 
 function apiError(status: number, code: string, message: string) {
-  return Object.assign(new Error(`status ${status}`), { response: { status, data: { code, message } } });
+  return Object.assign(new Error(`status ${status}`), { response: { status, data: { success: false, error: { code, message } } } });
 }
 
 function renderPage() {

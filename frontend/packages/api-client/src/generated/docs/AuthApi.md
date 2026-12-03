@@ -8,7 +8,7 @@ All URIs are relative to *http://localhost:8080*
 |[**me**](#me) | **GET** /api/me | 내 정보|
 
 # **login**
-> LoginResponse login(loginRequest)
+> ApiResponseLoginResponse login(loginRequest)
 
 
 ### Example
@@ -39,7 +39,7 @@ const { status, data } = await apiInstance.login(
 
 ### Return type
 
-**LoginResponse**
+**ApiResponseLoginResponse**
 
 ### Authorization
 
@@ -54,16 +54,14 @@ No authorization required
 ### HTTP response details
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
-|**404** | Not Found |  -  |
-|**409** | Conflict |  -  |
-|**401** | 사번 또는 비밀번호 오류 (INVALID_CREDENTIALS) |  -  |
 |**400** | 입력값 오류 (VALIDATION_FAILED, INVALID_REQUEST) |  -  |
 |**200** | 로그인 성공 |  -  |
+|**401** | 사번 또는 비밀번호 오류 (INVALID_CREDENTIALS) |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **me**
-> UserResponse me()
+> ApiResponseUserResponse me()
 
 
 ### Example
@@ -86,7 +84,7 @@ This endpoint does not have any parameters.
 
 ### Return type
 
-**UserResponse**
+**ApiResponseUserResponse**
 
 ### Authorization
 
@@ -101,10 +99,8 @@ This endpoint does not have any parameters.
 ### HTTP response details
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
-|**404** | Not Found |  -  |
-|**409** | Conflict |  -  |
-|**401** | 토큰 없음·무효, 사원 없음 (UNAUTHORIZED) |  -  |
 |**400** | Bad Request |  -  |
+|**401** | 토큰 없음·무효, 사원 없음 (UNAUTHORIZED) |  -  |
 |**200** | 조회 성공 |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)

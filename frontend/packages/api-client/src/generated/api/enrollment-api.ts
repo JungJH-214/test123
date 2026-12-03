@@ -22,11 +22,11 @@ import { DUMMY_BASE_URL, assertParamExists, setApiKeyToObject, setBasicAuthToObj
 // @ts-ignore
 import { BASE_PATH, COLLECTION_FORMATS, type RequestArgs, BaseAPI, RequiredError, operationServerMap } from '../base';
 // @ts-ignore
-import type { EnrollmentResponse } from '../model';
+import type { ApiResponse } from '../model';
 // @ts-ignore
-import type { ErrorResponse } from '../model';
+import type { ApiResponseEnrollmentResponse } from '../model';
 // @ts-ignore
-import type { MyEnrollmentResponse } from '../model';
+import type { ApiResponseListMyEnrollmentResponse } from '../model';
 /**
  * EnrollmentApi - axios parameter creator
  */
@@ -163,7 +163,7 @@ export const EnrollmentApiFp = function(configuration?: Configuration) {
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async cancel(enrollmentId: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<EnrollmentResponse>> {
+        async cancel(enrollmentId: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ApiResponseEnrollmentResponse>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.cancel(enrollmentId, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['EnrollmentApi.cancel']?.[localVarOperationServerIndex]?.url;
@@ -176,7 +176,7 @@ export const EnrollmentApiFp = function(configuration?: Configuration) {
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async enroll(sessionId: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<EnrollmentResponse>> {
+        async enroll(sessionId: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ApiResponseEnrollmentResponse>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.enroll(sessionId, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['EnrollmentApi.enroll']?.[localVarOperationServerIndex]?.url;
@@ -189,7 +189,7 @@ export const EnrollmentApiFp = function(configuration?: Configuration) {
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async myEnrollments(status?: MyEnrollmentsStatusEnum, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Array<MyEnrollmentResponse>>> {
+        async myEnrollments(status?: MyEnrollmentsStatusEnum, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ApiResponseListMyEnrollmentResponse>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.myEnrollments(status, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['EnrollmentApi.myEnrollments']?.[localVarOperationServerIndex]?.url;
@@ -211,7 +211,7 @@ export const EnrollmentApiFactory = function (configuration?: Configuration, bas
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        cancel(requestParameters: EnrollmentApiCancelRequest, options?: RawAxiosRequestConfig): AxiosPromise<EnrollmentResponse> {
+        cancel(requestParameters: EnrollmentApiCancelRequest, options?: RawAxiosRequestConfig): AxiosPromise<ApiResponseEnrollmentResponse> {
             return localVarFp.cancel(requestParameters.enrollmentId, options).then((request) => request(axios, basePath));
         },
         /**
@@ -221,7 +221,7 @@ export const EnrollmentApiFactory = function (configuration?: Configuration, bas
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        enroll(requestParameters: EnrollmentApiEnrollRequest, options?: RawAxiosRequestConfig): AxiosPromise<EnrollmentResponse> {
+        enroll(requestParameters: EnrollmentApiEnrollRequest, options?: RawAxiosRequestConfig): AxiosPromise<ApiResponseEnrollmentResponse> {
             return localVarFp.enroll(requestParameters.sessionId, options).then((request) => request(axios, basePath));
         },
         /**
@@ -231,7 +231,7 @@ export const EnrollmentApiFactory = function (configuration?: Configuration, bas
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        myEnrollments(requestParameters: EnrollmentApiMyEnrollmentsRequest = {}, options?: RawAxiosRequestConfig): AxiosPromise<Array<MyEnrollmentResponse>> {
+        myEnrollments(requestParameters: EnrollmentApiMyEnrollmentsRequest = {}, options?: RawAxiosRequestConfig): AxiosPromise<ApiResponseListMyEnrollmentResponse> {
             return localVarFp.myEnrollments(requestParameters.status, options).then((request) => request(axios, basePath));
         },
     };

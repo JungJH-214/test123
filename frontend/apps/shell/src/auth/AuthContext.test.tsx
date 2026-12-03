@@ -54,7 +54,7 @@ describe('AuthProvider', () => {
 
   it('401을 받으면 원래 경로를 state.from에 담아 로그인 화면으로 보내고 만료로 표시한다', async () => {
     tokenStore.save('token', USER);
-    fetchMe.mockResolvedValue({ data: USER } as Awaited<ReturnType<typeof fetchMe>>);
+    fetchMe.mockResolvedValue({ data: { success: true, data: USER } } as Awaited<ReturnType<typeof fetchMe>>);
     renderAt('/admin/courses/3?tab=sessions');
     await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent('사원1'));
 
@@ -90,7 +90,7 @@ describe('AuthProvider', () => {
 
   it('로그인 상태에서 401이 두 번 와도 원래 가려던 곳과 만료 표시를 유지한다', async () => {
     tokenStore.save('token', USER);
-    fetchMe.mockResolvedValue({ data: USER } as Awaited<ReturnType<typeof fetchMe>>);
+    fetchMe.mockResolvedValue({ data: { success: true, data: USER } } as Awaited<ReturnType<typeof fetchMe>>);
     renderAt('/admin');
     await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent('사원1'));
 
@@ -110,7 +110,7 @@ describe('AuthProvider', () => {
 
     const admin: UserResponse = { id: 3, employeeNo: 'A0001', name: '관리자', role: 'ADMIN' };
     tokenStore.save('new-token', admin);
-    await act(async () => resolveMe({ data: USER } as Awaited<ReturnType<typeof fetchMe>>));
+    await act(async () => resolveMe({ data: { success: true, data: USER } } as Awaited<ReturnType<typeof fetchMe>>));
 
     expect(tokenStore.getUser()).toEqual(admin);
   });

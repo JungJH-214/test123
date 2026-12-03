@@ -1,6 +1,7 @@
 package com.example.eduhub.enrollment.controller;
 
-import com.example.eduhub.common.error.ErrorResponse;
+import com.example.corp.common.api.ApiResponse;
+import com.example.eduhub.common.error.CommonErrorCode;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
@@ -17,7 +18,7 @@ public class EnrollmentExceptionHandler {
 
   @ExceptionHandler(MethodArgumentTypeMismatchException.class)
   @ResponseStatus(HttpStatus.BAD_REQUEST)
-  public ErrorResponse handleTypeMismatch(MethodArgumentTypeMismatchException e) {
-    return ErrorResponse.of("INVALID_REQUEST", "요청 값의 형식이 올바르지 않습니다: " + e.getName());
+  public ApiResponse<Void> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
+    return ApiResponse.fail(CommonErrorCode.INVALID_REQUEST);
   }
 }

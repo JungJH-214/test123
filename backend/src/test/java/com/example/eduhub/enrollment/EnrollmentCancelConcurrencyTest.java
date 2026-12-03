@@ -2,6 +2,7 @@ package com.example.eduhub.enrollment;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.corp.common.error.BizException;
 import com.example.eduhub.course.domain.Course;
 import com.example.eduhub.course.domain.CourseSession;
 import com.example.eduhub.course.repository.CourseRepository;
@@ -9,8 +10,7 @@ import com.example.eduhub.course.repository.CourseSessionRepository;
 import com.example.eduhub.enrollment.domain.Enrollment;
 import com.example.eduhub.enrollment.domain.EnrollmentStatus;
 import com.example.eduhub.enrollment.dto.EnrollmentResponse;
-import com.example.eduhub.enrollment.exception.EnrollmentAlreadyCancelledException;
-import com.example.eduhub.enrollment.exception.SessionFullException;
+import com.example.eduhub.enrollment.exception.EnrollmentErrorCode;
 import com.example.eduhub.enrollment.repository.EnrollmentRepository;
 import com.example.eduhub.enrollment.service.EnrollmentCommandService;
 import com.example.eduhub.notification.NotificationTestSupport;
@@ -117,9 +117,7 @@ class EnrollmentCancelConcurrencyTest {
     Outcome outcome = runConcurrently(tasks);
 
     List<Throwable> unexpected =
-        outcome.errors.stream()
-            .filter(e -> !(e instanceof SessionFullException))
-            .collect(Collectors.toList());
+        outcome.errors.stream().filter(e -> !isSessionFull(e)).collect(Collectors.toList());
     assertThat(unexpected).isEmpty();
     long confirmed = count(sessionId, EnrollmentStatus.CONFIRMED);
     long waiting = count(sessionId, EnrollmentStatus.WAITING);
@@ -162,9 +160,7 @@ class EnrollmentCancelConcurrencyTest {
     Outcome outcome = runConcurrently(tasks);
 
     List<Throwable> unexpected =
-        outcome.errors.stream()
-            .filter(e -> !(e instanceof SessionFullException))
-            .collect(Collectors.toList());
+        outcome.errors.stream().filter(e -> !isSessionFull(e)).collect(Collectors.toList());
     assertThat(unexpected).isEmpty();
     assertThat(statusOf(ids.get(11L))).isEqualTo(EnrollmentStatus.CONFIRMED);
     assertThat(statusOf(ids.get(12L))).isEqualTo(EnrollmentStatus.CONFIRMED);
@@ -219,7 +215,7 @@ class EnrollmentCancelConcurrencyTest {
     assertThat(outcome.succeeded).isEqualTo(1);
     assertThat(outcome.errors)
         .hasSize(9)
-        .allMatch(e -> e instanceof EnrollmentAlreadyCancelledException);
+        .allMatch(e -> isCode(e, EnrollmentErrorCode.ENROLLMENT_ALREADY_CANCELLED));
     assertThat(statusOf(ids.get(1L))).isEqualTo(EnrollmentStatus.CANCELLED);
     assertThat(statusOf(ids.get(11L))).isEqualTo(EnrollmentStatus.CONFIRMED);
     for (long employeeId = 12L; employeeId <= 15L; employeeId++) {
@@ -442,5 +438,13 @@ class EnrollmentCancelConcurrencyTest {
       this.succeeded = succeeded;
       this.errors = errors;
     }
+  }
+
+  private static boolean isCode(Throwable e, EnrollmentErrorCode code) {
+    return e instanceof BizException && ((BizException) e).code() == code;
+  }
+
+  private static boolean isSessionFull(Throwable e) {
+    return isCode(e, EnrollmentErrorCode.SESSION_FULL);
   }
 }
