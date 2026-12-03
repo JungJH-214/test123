@@ -1,6 +1,7 @@
 import type { PageResponseCourseSummaryResponse } from '@eduhub/api-client';
 import { useEffect, useState } from 'react';
 import { courseApi } from '../api/courseApi';
+import { unwrap } from '../api/errorMessage';
 
 export interface UseCoursesParams {
   keyword?: string;
@@ -33,7 +34,7 @@ export function useCourses({ keyword, category, page, size }: UseCoursesParams):
       })
       .then((response) => {
         if (!cancelled) {
-          setResult({ data: response.data, loading: false, error: null });
+          setResult({ data: unwrap(response), loading: false, error: null });
         }
       })
       .catch((e: unknown) => {

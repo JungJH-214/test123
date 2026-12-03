@@ -15,22 +15,18 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.example.corp.common.autoconfigure.CorpCommonAutoConfiguration;
+import com.example.corp.common.error.BizException;
 import com.example.eduhub.auth.config.JsonSecurityErrorHandler;
 import com.example.eduhub.auth.config.SecurityConfig;
 import com.example.eduhub.course.domain.Course;
 import com.example.eduhub.course.domain.CourseSession;
-import com.example.eduhub.course.exception.SessionClosedException;
-import com.example.eduhub.course.exception.SessionNotFoundException;
+import com.example.eduhub.course.exception.CourseErrorCode;
 import com.example.eduhub.enrollment.domain.Enrollment;
 import com.example.eduhub.enrollment.domain.EnrollmentStatus;
 import com.example.eduhub.enrollment.dto.EnrollmentResponse;
 import com.example.eduhub.enrollment.dto.MyEnrollmentResponse;
-import com.example.eduhub.enrollment.exception.CancelDeadlinePassedException;
-import com.example.eduhub.enrollment.exception.DuplicateEnrollmentException;
-import com.example.eduhub.enrollment.exception.EnrollmentAlreadyCancelledException;
-import com.example.eduhub.enrollment.exception.EnrollmentNotCancellableException;
-import com.example.eduhub.enrollment.exception.EnrollmentNotFoundException;
-import com.example.eduhub.enrollment.exception.SessionFullException;
+import com.example.eduhub.enrollment.exception.EnrollmentErrorCode;
 import com.example.eduhub.enrollment.repository.MyEnrollmentRow;
 import com.example.eduhub.enrollment.service.EnrollmentCommandService;
 import com.example.eduhub.enrollment.service.MyEnrollmentQueryService;
@@ -40,6 +36,7 @@ import java.util.Collections;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
@@ -48,6 +45,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 
 @Import({SecurityConfig.class, JsonSecurityErrorHandler.class})
+@ImportAutoConfiguration(CorpCommonAutoConfiguration.class)
 @WebMvcTest(EnrollmentController.class)
 class EnrollmentControllerTest {
 
@@ -66,10 +64,10 @@ class EnrollmentControllerTest {
     mockMvc
         .perform(post(URL).with(employee()))
         .andExpect(status().isCreated())
-        .andExpect(jsonPath("$.status").value("CONFIRMED"))
-        .andExpect(jsonPath("$.employeeId").value(7))
-        .andExpect(jsonPath("$", hasKey("waitingNumber")))
-        .andExpect(jsonPath("$.waitingNumber").isEmpty());
+        .andExpect(jsonPath("$.data.status").value("CONFIRMED"))
+        .andExpect(jsonPath("$.data.employeeId").value(7))
+        .andExpect(jsonPath("$.data", hasKey("waitingNumber")))
+        .andExpect(jsonPath("$.data.waitingNumber").isEmpty());
   }
 
   @Test
@@ -92,7 +90,7 @@ class EnrollmentControllerTest {
     mockMvc
         .perform(post(URL).param("employeeId", "99").header("X-Employee-Id", 99).with(employee()))
         .andExpect(status().isCreated())
-        .andExpect(jsonPath("$.employeeId").value(7));
+        .andExpect(jsonPath("$.data.employeeId").value(7));
 
     verify(enrollmentCommandService).enroll(1L, 7L);
     verify(enrollmentCommandService, never()).enroll(anyLong(), eq(99L));
@@ -105,8 +103,8 @@ class EnrollmentControllerTest {
     mockMvc
         .perform(post(URL).with(employee()))
         .andExpect(status().isCreated())
-        .andExpect(jsonPath("$.status").value("WAITING"))
-        .andExpect(jsonPath("$.waitingNumber").value(3));
+        .andExpect(jsonPath("$.data.status").value("WAITING"))
+        .andExpect(jsonPath("$.data.waitingNumber").value(3));
   }
 
   // ---- 401, 400 ----
@@ -116,7 +114,7 @@ class EnrollmentControllerTest {
     mockMvc
         .perform(post(URL))
         .andExpect(status().isUnauthorized())
-        .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+        .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));
 
     verifyNoInteractions(enrollmentCommandService);
   }
@@ -126,7 +124,7 @@ class EnrollmentControllerTest {
     mockMvc
         .perform(post("/api/v1/sessions/abc/enrollments").with(employee()))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
 
     verifyNoInteractions(enrollmentCommandService);
   }
@@ -135,43 +133,46 @@ class EnrollmentControllerTest {
 
   @Test
   void enroll_unknownSession_returns404() throws Exception {
-    given(enrollmentCommandService.enroll(1L, 7L)).willThrow(new SessionNotFoundException(1L));
+    given(enrollmentCommandService.enroll(1L, 7L))
+        .willThrow(new BizException(CourseErrorCode.SESSION_NOT_FOUND));
 
     mockMvc
         .perform(post(URL).with(employee()))
         .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.code").value("SESSION_NOT_FOUND"));
+        .andExpect(jsonPath("$.error.code").value("SESSION_NOT_FOUND"));
   }
 
   @Test
   void enroll_closedSession_returns409() throws Exception {
-    given(enrollmentCommandService.enroll(1L, 7L)).willThrow(new SessionClosedException(1L));
+    given(enrollmentCommandService.enroll(1L, 7L))
+        .willThrow(new BizException(CourseErrorCode.SESSION_CLOSED));
 
     mockMvc
         .perform(post(URL).with(employee()))
         .andExpect(status().isConflict())
-        .andExpect(jsonPath("$.code").value("SESSION_CLOSED"));
+        .andExpect(jsonPath("$.error.code").value("SESSION_CLOSED"));
   }
 
   @Test
   void enroll_duplicate_returns409() throws Exception {
     given(enrollmentCommandService.enroll(1L, 7L))
-        .willThrow(new DuplicateEnrollmentException(1L, 7L));
+        .willThrow(new BizException(EnrollmentErrorCode.ENROLLMENT_DUPLICATE));
 
     mockMvc
         .perform(post(URL).with(employee()))
         .andExpect(status().isConflict())
-        .andExpect(jsonPath("$.code").value("ENROLLMENT_DUPLICATE"));
+        .andExpect(jsonPath("$.error.code").value("ENROLLMENT_DUPLICATE"));
   }
 
   @Test
   void enroll_full_returns409() throws Exception {
-    given(enrollmentCommandService.enroll(1L, 7L)).willThrow(new SessionFullException(1L));
+    given(enrollmentCommandService.enroll(1L, 7L))
+        .willThrow(new BizException(EnrollmentErrorCode.SESSION_FULL));
 
     mockMvc
         .perform(post(URL).with(employee()))
         .andExpect(status().isConflict())
-        .andExpect(jsonPath("$.code").value("SESSION_FULL"));
+        .andExpect(jsonPath("$.error.code").value("SESSION_FULL"));
   }
 
   // ---- 내 신청 내역 (FR-07) ----
@@ -186,9 +187,9 @@ class EnrollmentControllerTest {
     mockMvc
         .perform(get(ME_URL).with(employee()))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$[0].courseTitle").value("Java 기초"))
-        .andExpect(jsonPath("$[0].waitingNumber").value(3))
-        .andExpect(jsonPath("$[0].status").value("WAITING"));
+        .andExpect(jsonPath("$.data[0].courseTitle").value("Java 기초"))
+        .andExpect(jsonPath("$.data[0].waitingNumber").value(3))
+        .andExpect(jsonPath("$.data[0].status").value("WAITING"));
   }
 
   @Test
@@ -198,7 +199,7 @@ class EnrollmentControllerTest {
     mockMvc
         .perform(get(ME_URL).with(employee()))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$").isEmpty());
+        .andExpect(jsonPath("$.data").isEmpty());
 
     verify(myEnrollmentQueryService).findMine(7L, null);
   }
@@ -232,7 +233,7 @@ class EnrollmentControllerTest {
     mockMvc
         .perform(get(ME_URL).param("status", "FOO").with(employee()))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
 
     verifyNoInteractions(myEnrollmentQueryService);
   }
@@ -242,7 +243,7 @@ class EnrollmentControllerTest {
     mockMvc
         .perform(get(ME_URL))
         .andExpect(status().isUnauthorized())
-        .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+        .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));
 
     verifyNoInteractions(myEnrollmentQueryService);
   }
@@ -259,9 +260,9 @@ class EnrollmentControllerTest {
     mockMvc
         .perform(post(CANCEL_URL).with(employee()))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.status").value("CANCELLED"))
-        .andExpect(jsonPath("$", hasKey("waitingNumber")))
-        .andExpect(jsonPath("$.waitingNumber").isEmpty());
+        .andExpect(jsonPath("$.data.status").value("CANCELLED"))
+        .andExpect(jsonPath("$.data", hasKey("waitingNumber")))
+        .andExpect(jsonPath("$.data.waitingNumber").isEmpty());
 
     ArgumentCaptor<Long> enrollmentId = ArgumentCaptor.forClass(Long.class);
     ArgumentCaptor<Long> employeeId = ArgumentCaptor.forClass(Long.class);
@@ -289,7 +290,7 @@ class EnrollmentControllerTest {
     mockMvc
         .perform(post(CANCEL_URL))
         .andExpect(status().isUnauthorized())
-        .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+        .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));
 
     verifyNoInteractions(enrollmentCommandService);
   }
@@ -299,7 +300,7 @@ class EnrollmentControllerTest {
     mockMvc
         .perform(post("/api/me/enrollments/abc/cancel").with(employee()))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
 
     verifyNoInteractions(enrollmentCommandService);
   }
@@ -307,56 +308,57 @@ class EnrollmentControllerTest {
   @Test
   void cancel_notFound_returns404() throws Exception {
     given(enrollmentCommandService.cancel(100L, 7L))
-        .willThrow(new EnrollmentNotFoundException(100L));
+        .willThrow(new BizException(EnrollmentErrorCode.ENROLLMENT_NOT_FOUND));
 
     mockMvc
         .perform(post(CANCEL_URL).with(employee()))
         .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.code").value("ENROLLMENT_NOT_FOUND"));
+        .andExpect(jsonPath("$.error.code").value("ENROLLMENT_NOT_FOUND"));
   }
 
   @Test
   void cancel_alreadyCancelled_returns409() throws Exception {
     given(enrollmentCommandService.cancel(100L, 7L))
-        .willThrow(new EnrollmentAlreadyCancelledException(100L));
+        .willThrow(new BizException(EnrollmentErrorCode.ENROLLMENT_ALREADY_CANCELLED));
 
     mockMvc
         .perform(post(CANCEL_URL).with(employee()))
         .andExpect(status().isConflict())
-        .andExpect(jsonPath("$.code").value("ENROLLMENT_ALREADY_CANCELLED"));
+        .andExpect(jsonPath("$.error.code").value("ENROLLMENT_ALREADY_CANCELLED"));
   }
 
   @Test
   void cancel_notCancellable_returns409() throws Exception {
     // HTTP 매핑만 확인한다. 실제로 이 예외가 나는 상태(FR-08의 수료 등)는 아직 없어 상태 값은 의미가 없다.
     given(enrollmentCommandService.cancel(100L, 7L))
-        .willThrow(new EnrollmentNotCancellableException(100L, EnrollmentStatus.CONFIRMED));
+        .willThrow(new BizException(EnrollmentErrorCode.ENROLLMENT_NOT_CANCELLABLE));
 
     mockMvc
         .perform(post(CANCEL_URL).with(employee()))
         .andExpect(status().isConflict())
-        .andExpect(jsonPath("$.code").value("ENROLLMENT_NOT_CANCELLABLE"));
+        .andExpect(jsonPath("$.error.code").value("ENROLLMENT_NOT_CANCELLABLE"));
   }
 
   @Test
   void cancel_deadlinePassed_returns409() throws Exception {
     given(enrollmentCommandService.cancel(100L, 7L))
-        .willThrow(new CancelDeadlinePassedException(LocalDate.of(2026, 12, 1)));
+        .willThrow(new BizException(EnrollmentErrorCode.CANCEL_DEADLINE_PASSED));
 
     mockMvc
         .perform(post(CANCEL_URL).with(employee()))
         .andExpect(status().isConflict())
-        .andExpect(jsonPath("$.code").value("CANCEL_DEADLINE_PASSED"));
+        .andExpect(jsonPath("$.error.code").value("CANCEL_DEADLINE_PASSED"));
   }
 
   @Test
   void cancel_sessionClosed_returns409() throws Exception {
-    given(enrollmentCommandService.cancel(100L, 7L)).willThrow(new SessionClosedException(1L));
+    given(enrollmentCommandService.cancel(100L, 7L))
+        .willThrow(new BizException(CourseErrorCode.SESSION_CLOSED));
 
     mockMvc
         .perform(post(CANCEL_URL).with(employee()))
         .andExpect(status().isConflict())
-        .andExpect(jsonPath("$.code").value("SESSION_CLOSED"));
+        .andExpect(jsonPath("$.error.code").value("SESSION_CLOSED"));
   }
 
   private static MyEnrollmentResponse myResponse(EnrollmentStatus status, long preceding) {

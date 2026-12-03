@@ -13,21 +13,17 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+import com.example.corp.common.error.BizException;
 import com.example.eduhub.course.domain.Course;
 import com.example.eduhub.course.domain.CourseSession;
-import com.example.eduhub.course.exception.SessionClosedException;
-import com.example.eduhub.course.exception.SessionNotFoundException;
+import com.example.eduhub.course.exception.CourseErrorCode;
 import com.example.eduhub.course.repository.CourseSessionRepository;
 import com.example.eduhub.enrollment.domain.Enrollment;
 import com.example.eduhub.enrollment.domain.EnrollmentStatus;
 import com.example.eduhub.enrollment.dto.EnrollmentResponse;
 import com.example.eduhub.enrollment.event.ConfirmReason;
 import com.example.eduhub.enrollment.event.EnrollmentConfirmedEvent;
-import com.example.eduhub.enrollment.exception.CancelDeadlinePassedException;
-import com.example.eduhub.enrollment.exception.DuplicateEnrollmentException;
-import com.example.eduhub.enrollment.exception.EnrollmentAlreadyCancelledException;
-import com.example.eduhub.enrollment.exception.EnrollmentNotFoundException;
-import com.example.eduhub.enrollment.exception.SessionFullException;
+import com.example.eduhub.enrollment.exception.EnrollmentErrorCode;
 import com.example.eduhub.enrollment.repository.EnrollmentRepository;
 import java.sql.SQLException;
 import java.time.Clock;
@@ -112,7 +108,8 @@ class EnrollmentCommandServiceTest {
     givenCounts(10, 5);
 
     assertThatThrownBy(() -> service.enroll(SESSION_ID, EMPLOYEE_ID))
-        .isInstanceOf(SessionFullException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", EnrollmentErrorCode.SESSION_FULL);
     verify(eventPublisher, never()).publishEvent(any(Object.class));
   }
 
@@ -211,7 +208,8 @@ class EnrollmentCommandServiceTest {
     givenCounts(10, 5);
 
     assertThatThrownBy(() -> service.enroll(SESSION_ID, EMPLOYEE_ID))
-        .isInstanceOf(SessionFullException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", EnrollmentErrorCode.SESSION_FULL);
     verify(enrollmentRepository, never()).saveAndFlush(any());
   }
 
@@ -221,7 +219,8 @@ class EnrollmentCommandServiceTest {
     givenCounts(3, 1);
 
     assertThatThrownBy(() -> service.enroll(SESSION_ID, EMPLOYEE_ID))
-        .isInstanceOf(SessionFullException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", EnrollmentErrorCode.SESSION_FULL);
     verify(enrollmentRepository, never()).saveAndFlush(any());
   }
 
@@ -255,7 +254,8 @@ class EnrollmentCommandServiceTest {
     given(courseSessionRepository.findByIdForUpdate(SESSION_ID)).willReturn(Optional.empty());
 
     assertThatThrownBy(() -> service.enroll(SESSION_ID, EMPLOYEE_ID))
-        .isInstanceOf(SessionNotFoundException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", CourseErrorCode.SESSION_NOT_FOUND);
     verify(enrollmentRepository, never()).saveAndFlush(any());
   }
 
@@ -265,7 +265,8 @@ class EnrollmentCommandServiceTest {
     session.close();
 
     assertThatThrownBy(() -> service.enroll(SESSION_ID, EMPLOYEE_ID))
-        .isInstanceOf(SessionClosedException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", CourseErrorCode.SESSION_CLOSED);
     verify(enrollmentRepository, never()).saveAndFlush(any());
   }
 
@@ -278,7 +279,8 @@ class EnrollmentCommandServiceTest {
         .willReturn(true);
 
     assertThatThrownBy(() -> service.enroll(SESSION_ID, EMPLOYEE_ID))
-        .isInstanceOf(DuplicateEnrollmentException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", EnrollmentErrorCode.ENROLLMENT_DUPLICATE);
     verify(enrollmentRepository, never()).saveAndFlush(any());
   }
 
@@ -290,7 +292,8 @@ class EnrollmentCommandServiceTest {
         .willThrow(violation("ux_enrollment_session_employee_active"));
 
     assertThatThrownBy(() -> service.enroll(SESSION_ID, EMPLOYEE_ID))
-        .isInstanceOf(DuplicateEnrollmentException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", EnrollmentErrorCode.ENROLLMENT_DUPLICATE);
   }
 
   @Test
@@ -305,7 +308,8 @@ class EnrollmentCommandServiceTest {
                     "dup", new SQLException("중복된 키 값", "23505"), null)));
 
     assertThatThrownBy(() -> service.enroll(SESSION_ID, EMPLOYEE_ID))
-        .isInstanceOf(DuplicateEnrollmentException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", EnrollmentErrorCode.ENROLLMENT_DUPLICATE);
   }
 
   @Test
@@ -341,7 +345,8 @@ class EnrollmentCommandServiceTest {
         .willReturn(Optional.empty());
 
     assertThatThrownBy(() -> service.cancel(ENROLLMENT_ID, EMPLOYEE_ID))
-        .isInstanceOf(EnrollmentNotFoundException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", EnrollmentErrorCode.ENROLLMENT_NOT_FOUND);
     verify(courseSessionRepository, never()).findByIdForUpdate(any());
     verify(enrollmentRepository, never()).findByIdAndEmployeeId(any(), any());
   }
@@ -446,7 +451,8 @@ class EnrollmentCommandServiceTest {
     Enrollment mine = givenEnrollment(session, EnrollmentStatus.CONFIRMED);
 
     assertThatThrownBy(() -> service.cancel(ENROLLMENT_ID, EMPLOYEE_ID))
-        .isInstanceOf(CancelDeadlinePassedException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", EnrollmentErrorCode.CANCEL_DEADLINE_PASSED);
     assertThat(mine.getStatus()).isEqualTo(EnrollmentStatus.CONFIRMED);
     verify(enrollmentRepository, never()).findFirstBySessionIdAndStatusOrderByIdAsc(any(), any());
   }
@@ -470,7 +476,8 @@ class EnrollmentCommandServiceTest {
     Enrollment mine = givenEnrollment(session, EnrollmentStatus.WAITING);
 
     assertThatThrownBy(() -> service.cancel(ENROLLMENT_ID, EMPLOYEE_ID))
-        .isInstanceOf(CancelDeadlinePassedException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", EnrollmentErrorCode.CANCEL_DEADLINE_PASSED);
     assertThat(mine.getStatus()).isEqualTo(EnrollmentStatus.WAITING);
   }
 
@@ -481,7 +488,8 @@ class EnrollmentCommandServiceTest {
     Enrollment mine = givenEnrollment(session, EnrollmentStatus.CONFIRMED);
 
     assertThatThrownBy(() -> service.cancel(ENROLLMENT_ID, EMPLOYEE_ID))
-        .isInstanceOf(SessionClosedException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", CourseErrorCode.SESSION_CLOSED);
     assertThat(mine.getStatus()).isEqualTo(EnrollmentStatus.CONFIRMED);
   }
 
@@ -491,7 +499,8 @@ class EnrollmentCommandServiceTest {
     givenEnrollment(session, EnrollmentStatus.CANCELLED);
 
     assertThatThrownBy(() -> service.cancel(ENROLLMENT_ID, EMPLOYEE_ID))
-        .isInstanceOf(EnrollmentAlreadyCancelledException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", EnrollmentErrorCode.ENROLLMENT_ALREADY_CANCELLED);
     verify(enrollmentRepository, never()).findFirstBySessionIdAndStatusOrderByIdAsc(any(), any());
   }
 
@@ -502,7 +511,8 @@ class EnrollmentCommandServiceTest {
     Enrollment mine = givenEnrollment(session, EnrollmentStatus.CANCELLED);
 
     assertThatThrownBy(() -> service.cancel(ENROLLMENT_ID, EMPLOYEE_ID))
-        .isInstanceOf(EnrollmentAlreadyCancelledException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", EnrollmentErrorCode.ENROLLMENT_ALREADY_CANCELLED);
     assertThat(mine.getStatus()).isEqualTo(EnrollmentStatus.CANCELLED);
   }
 
@@ -513,7 +523,8 @@ class EnrollmentCommandServiceTest {
     Enrollment mine = givenEnrollment(session, EnrollmentStatus.CANCELLED);
 
     assertThatThrownBy(() -> service.cancel(ENROLLMENT_ID, EMPLOYEE_ID))
-        .isInstanceOf(SessionClosedException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", CourseErrorCode.SESSION_CLOSED);
     assertThat(mine.getStatus()).isEqualTo(EnrollmentStatus.CANCELLED);
   }
 
@@ -525,7 +536,8 @@ class EnrollmentCommandServiceTest {
     Enrollment mine = givenEnrollment(session, EnrollmentStatus.CONFIRMED);
 
     assertThatThrownBy(() -> service.cancel(ENROLLMENT_ID, EMPLOYEE_ID))
-        .isInstanceOf(SessionClosedException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", CourseErrorCode.SESSION_CLOSED);
     assertThat(mine.getStatus()).isEqualTo(EnrollmentStatus.CONFIRMED);
   }
 
@@ -624,7 +636,8 @@ class EnrollmentCommandServiceTest {
         .willReturn(5L);
 
     assertThatThrownBy(() -> service.enroll(SESSION_ID, EMPLOYEE_ID))
-        .isInstanceOf(SessionFullException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", EnrollmentErrorCode.SESSION_FULL);
     verify(enrollmentRepository, never()).findFirstBySessionIdAndStatusOrderByIdAsc(any(), any());
     verify(enrollmentRepository, never()).saveAndFlush(any());
   }

@@ -18,7 +18,7 @@ describe('useAdminCourse', () => {
   });
 
   it('과정 상세를 불러온다', async () => {
-    getCourse.mockResolvedValue({ data: course } as unknown as Resp);
+    getCourse.mockResolvedValue({ data: { success: true, data: course } } as unknown as Resp);
 
     const { result } = renderHook(() => useAdminCourse(1));
 
@@ -28,7 +28,7 @@ describe('useAdminCourse', () => {
   });
 
   it('reload하면 다시 불러온다', async () => {
-    getCourse.mockResolvedValue({ data: course } as unknown as Resp);
+    getCourse.mockResolvedValue({ data: { success: true, data: course } } as unknown as Resp);
     const { result } = renderHook(() => useAdminCourse(1));
     await waitFor(() => expect(result.current.loading).toBe(false));
 
@@ -38,7 +38,7 @@ describe('useAdminCourse', () => {
   });
 
   it('404면 서버 메시지를 error에 담는다', async () => {
-    getCourse.mockRejectedValue({ response: { data: { code: 'COURSE_NOT_FOUND', message: '과정을 찾을 수 없습니다: 9' } } });
+    getCourse.mockRejectedValue({ response: { data: { success: false, error: { code: 'COURSE_NOT_FOUND', message: '과정을 찾을 수 없습니다: 9' } } } });
 
     const { result } = renderHook(() => useAdminCourse(9));
 
