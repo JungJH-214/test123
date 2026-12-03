@@ -2,6 +2,7 @@ package com.example.eduhub.enrollment;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.corp.common.error.BizException;
 import com.example.eduhub.course.domain.Course;
 import com.example.eduhub.course.domain.CourseSession;
 import com.example.eduhub.course.repository.CourseRepository;
@@ -9,7 +10,7 @@ import com.example.eduhub.course.repository.CourseSessionRepository;
 import com.example.eduhub.enrollment.domain.Enrollment;
 import com.example.eduhub.enrollment.domain.EnrollmentStatus;
 import com.example.eduhub.enrollment.dto.EnrollmentResponse;
-import com.example.eduhub.enrollment.exception.SessionFullException;
+import com.example.eduhub.enrollment.exception.EnrollmentErrorCode;
 import com.example.eduhub.enrollment.repository.EnrollmentRepository;
 import com.example.eduhub.enrollment.service.EnrollmentCommandService;
 import com.example.eduhub.notification.NotificationTestSupport;
@@ -236,8 +237,12 @@ class EnrollmentConcurrencyTest {
                 start.await();
                 responses.add(enrollmentCommandService.enroll(sessionId, employeeId));
                 succeeded.incrementAndGet();
-              } catch (SessionFullException e) {
-                rejected.incrementAndGet();
+              } catch (BizException e) {
+                if (e.code() == EnrollmentErrorCode.SESSION_FULL) {
+                  rejected.incrementAndGet();
+                } else {
+                  otherErrors.add(e);
+                }
               } catch (Throwable e) {
                 otherErrors.add(e);
               } finally {

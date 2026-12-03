@@ -1,15 +1,13 @@
 package com.example.eduhub.course.service;
 
+import com.example.corp.common.error.BizException;
 import com.example.eduhub.course.domain.Course;
 import com.example.eduhub.course.domain.CourseSession;
 import com.example.eduhub.course.dto.CourseDetailResponse;
 import com.example.eduhub.course.dto.CourseRequest;
 import com.example.eduhub.course.dto.SessionRequest;
 import com.example.eduhub.course.dto.SessionResponse;
-import com.example.eduhub.course.exception.CourseClosedException;
-import com.example.eduhub.course.exception.CourseNotFoundException;
-import com.example.eduhub.course.exception.SessionClosedException;
-import com.example.eduhub.course.exception.SessionNotFoundException;
+import com.example.eduhub.course.exception.CourseErrorCode;
 import com.example.eduhub.course.repository.CourseRepository;
 import com.example.eduhub.course.repository.CourseSessionRepository;
 import java.util.Collections;
@@ -45,7 +43,7 @@ public class CourseCommandService {
   public CourseDetailResponse updateCourse(Long courseId, CourseRequest request) {
     Course course = findCourse(courseId);
     if (course.isClosed()) {
-      throw new CourseClosedException(courseId);
+      throw new BizException(CourseErrorCode.COURSE_CLOSED);
     }
     course.update(request.getTitle(), request.getCategory(), request.getDescription());
     return toDetail(course, findSessions(courseId));
@@ -62,7 +60,7 @@ public class CourseCommandService {
   public SessionResponse createSession(Long courseId, SessionRequest request) {
     Course course = findCourse(courseId);
     if (course.isClosed()) {
-      throw new CourseClosedException(courseId);
+      throw new BizException(CourseErrorCode.COURSE_CLOSED);
     }
     CourseSession session =
         courseSessionRepository.save(
@@ -74,7 +72,7 @@ public class CourseCommandService {
   public SessionResponse updateSession(Long courseId, Long sessionId, SessionRequest request) {
     CourseSession session = findSession(courseId, sessionId);
     if (session.isClosed()) {
-      throw new SessionClosedException(sessionId);
+      throw new BizException(CourseErrorCode.SESSION_CLOSED);
     }
     session.update(request.getStartDate(), request.getPlace(), request.getCapacity());
     return toResponse(session);
@@ -89,17 +87,17 @@ public class CourseCommandService {
   private Course findCourse(Long courseId) {
     return courseRepository
         .findById(courseId)
-        .orElseThrow(() -> new CourseNotFoundException(courseId));
+        .orElseThrow(() -> new BizException(CourseErrorCode.COURSE_NOT_FOUND));
   }
 
   /** 과정이 없으면 COURSE_NOT_FOUND, 회차가 없거나 다른 과정의 회차면 SESSION_NOT_FOUND. */
   private CourseSession findSession(Long courseId, Long sessionId) {
     if (!courseRepository.existsById(courseId)) {
-      throw new CourseNotFoundException(courseId);
+      throw new BizException(CourseErrorCode.COURSE_NOT_FOUND);
     }
     return courseSessionRepository
         .findByIdAndCourseId(sessionId, courseId)
-        .orElseThrow(() -> new SessionNotFoundException(sessionId));
+        .orElseThrow(() -> new BizException(CourseErrorCode.SESSION_NOT_FOUND));
   }
 
   private List<CourseSession> findSessions(Long courseId) {

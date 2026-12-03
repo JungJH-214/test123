@@ -1,7 +1,7 @@
 import type { UserResponse } from '@eduhub/api-client';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Location, useLocation, useNavigate } from 'react-router-dom';
-import { authApi, tokenStore, UNAUTHORIZED_EVENT } from '@eduhub/api-client';
+import { authApi, tokenStore, unwrap, UNAUTHORIZED_EVENT } from '@eduhub/api-client';
 
 export const LOGIN_PATH = '/login';
 
@@ -70,8 +70,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then((response) => {
         // 확인하는 사이 로그아웃하거나 다른 계정으로 로그인했으면 이 응답을 쓰지 않는다.
         if (!cancelled && tokenStore.getToken() === sentToken) {
-          tokenStore.saveUser(response.data);
-          setUser(response.data);
+          tokenStore.saveUser(unwrap(response));
+          setUser(unwrap(response));
         }
       })
       .catch(() => {
@@ -89,7 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (employeeNo: string, password: string) => {
     const response = await authApi.login({ loginRequest: { employeeNo, password } });
-    const { accessToken, user: loggedIn } = response.data;
+    const { accessToken, user: loggedIn } = unwrap(response);
     // 생성 모델은 모든 필드가 선택이다. 백엔드는 항상 채워 보내므로 빠지면 계약 위반으로 본다.
     if (!accessToken || !loggedIn) {
       throw new Error('로그인 응답에 토큰이나 사용자 정보가 없습니다.');

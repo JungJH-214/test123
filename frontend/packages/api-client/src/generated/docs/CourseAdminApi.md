@@ -12,7 +12,7 @@ All URIs are relative to *http://localhost:8080*
 |[**updateSession**](#updatesession) | **PUT** /api/v1/admin/courses/{courseId}/sessions/{sessionId} | 회차 수정 (종료된 회차는 409)|
 
 # **closeCourse**
-> CourseDetailResponse closeCourse()
+> ApiResponseCourseDetailResponse closeCourse()
 
 
 ### Example
@@ -42,7 +42,7 @@ const { status, data } = await apiInstance.closeCourse(
 
 ### Return type
 
-**CourseDetailResponse**
+**ApiResponseCourseDetailResponse**
 
 ### Authorization
 
@@ -57,17 +57,16 @@ const { status, data } = await apiInstance.closeCourse(
 ### HTTP response details
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
-|**404** | 과정이 없음 (COURSE_NOT_FOUND) |  -  |
-|**409** | Conflict |  -  |
-|**401** | 토큰 없음·무효 (UNAUTHORIZED) |  -  |
 |**400** | Bad Request |  -  |
 |**403** | 관리자 권한 없음 (FORBIDDEN) |  -  |
+|**404** | 과정이 없음 (COURSE_NOT_FOUND) |  -  |
 |**200** | 종료 성공 |  -  |
+|**401** | 토큰 없음·무효 (UNAUTHORIZED) |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **closeSession**
-> SessionResponse closeSession()
+> ApiResponseSessionResponse closeSession()
 
 
 ### Example
@@ -100,7 +99,7 @@ const { status, data } = await apiInstance.closeSession(
 
 ### Return type
 
-**SessionResponse**
+**ApiResponseSessionResponse**
 
 ### Authorization
 
@@ -115,17 +114,16 @@ const { status, data } = await apiInstance.closeSession(
 ### HTTP response details
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
-|**404** | 과정 또는 회차가 없음 (COURSE_NOT_FOUND, SESSION_NOT_FOUND) |  -  |
-|**409** | Conflict |  -  |
-|**401** | 토큰 없음·무효 (UNAUTHORIZED) |  -  |
 |**400** | Bad Request |  -  |
 |**403** | 관리자 권한 없음 (FORBIDDEN) |  -  |
+|**404** | 과정 또는 회차가 없음 (COURSE_NOT_FOUND, SESSION_NOT_FOUND) |  -  |
 |**200** | 종료 성공 |  -  |
+|**401** | 토큰 없음·무효 (UNAUTHORIZED) |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **createCourse**
-> CourseDetailResponse createCourse(courseRequest)
+> ApiResponseCourseDetailResponse createCourse(courseRequest)
 
 
 ### Example
@@ -156,7 +154,7 @@ const { status, data } = await apiInstance.createCourse(
 
 ### Return type
 
-**CourseDetailResponse**
+**ApiResponseCourseDetailResponse**
 
 ### Authorization
 
@@ -171,17 +169,15 @@ const { status, data } = await apiInstance.createCourse(
 ### HTTP response details
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
-|**404** | Not Found |  -  |
-|**409** | Conflict |  -  |
-|**401** | 토큰 없음·무효 (UNAUTHORIZED) |  -  |
 |**400** | 입력값 오류 (VALIDATION_FAILED, INVALID_REQUEST) |  -  |
-|**201** | 등록 성공 |  -  |
 |**403** | 관리자 권한 없음 (FORBIDDEN) |  -  |
+|**201** | 등록 성공 |  -  |
+|**401** | 토큰 없음·무효 (UNAUTHORIZED) |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **createSession**
-> SessionResponse createSession(sessionRequest)
+> ApiResponseSessionResponse createSession(sessionRequest)
 
 
 ### Example
@@ -215,7 +211,7 @@ const { status, data } = await apiInstance.createSession(
 
 ### Return type
 
-**SessionResponse**
+**ApiResponseSessionResponse**
 
 ### Authorization
 
@@ -230,17 +226,17 @@ const { status, data } = await apiInstance.createSession(
 ### HTTP response details
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
-|**404** | 과정이 없음 (COURSE_NOT_FOUND) |  -  |
-|**409** | 종료된 과정 (COURSE_CLOSED) |  -  |
-|**401** | 토큰 없음·무효 (UNAUTHORIZED) |  -  |
 |**400** | 입력값 오류 (VALIDATION_FAILED, INVALID_REQUEST) |  -  |
-|**201** | 등록 성공 |  -  |
+|**409** | 종료된 과정 (COURSE_CLOSED) |  -  |
 |**403** | 관리자 권한 없음 (FORBIDDEN) |  -  |
+|**201** | 등록 성공 |  -  |
+|**404** | 과정이 없음 (COURSE_NOT_FOUND) |  -  |
+|**401** | 토큰 없음·무효 (UNAUTHORIZED) |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **updateCourse**
-> CourseDetailResponse updateCourse(courseRequest)
+> ApiResponseCourseDetailResponse updateCourse(courseRequest)
 
 
 ### Example
@@ -274,7 +270,7 @@ const { status, data } = await apiInstance.updateCourse(
 
 ### Return type
 
-**CourseDetailResponse**
+**ApiResponseCourseDetailResponse**
 
 ### Authorization
 
@@ -289,17 +285,17 @@ const { status, data } = await apiInstance.updateCourse(
 ### HTTP response details
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
-|**404** | 과정이 없음 (COURSE_NOT_FOUND) |  -  |
-|**409** | 종료된 과정 (COURSE_CLOSED) |  -  |
-|**401** | 토큰 없음·무효 (UNAUTHORIZED) |  -  |
 |**400** | 입력값 오류 (VALIDATION_FAILED, INVALID_REQUEST) |  -  |
-|**200** | 수정 성공 |  -  |
+|**409** | 종료된 과정 (COURSE_CLOSED) |  -  |
 |**403** | 관리자 권한 없음 (FORBIDDEN) |  -  |
+|**200** | 수정 성공 |  -  |
+|**404** | 과정이 없음 (COURSE_NOT_FOUND) |  -  |
+|**401** | 토큰 없음·무효 (UNAUTHORIZED) |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **updateSession**
-> SessionResponse updateSession(sessionRequest)
+> ApiResponseSessionResponse updateSession(sessionRequest)
 
 
 ### Example
@@ -336,7 +332,7 @@ const { status, data } = await apiInstance.updateSession(
 
 ### Return type
 
-**SessionResponse**
+**ApiResponseSessionResponse**
 
 ### Authorization
 
@@ -351,12 +347,12 @@ const { status, data } = await apiInstance.updateSession(
 ### HTTP response details
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
+|**400** | 입력값 오류 (VALIDATION_FAILED, INVALID_REQUEST) |  -  |
+|**403** | 관리자 권한 없음 (FORBIDDEN) |  -  |
+|**200** | 수정 성공 |  -  |
 |**404** | 과정 또는 회차가 없음 (COURSE_NOT_FOUND, SESSION_NOT_FOUND) |  -  |
 |**409** | 종료된 회차 (SESSION_CLOSED) |  -  |
 |**401** | 토큰 없음·무효 (UNAUTHORIZED) |  -  |
-|**400** | 입력값 오류 (VALIDATION_FAILED, INVALID_REQUEST) |  -  |
-|**200** | 수정 성공 |  -  |
-|**403** | 관리자 권한 없음 (FORBIDDEN) |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 

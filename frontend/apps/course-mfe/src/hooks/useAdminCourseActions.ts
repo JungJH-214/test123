@@ -6,7 +6,7 @@ import type {
 } from '@eduhub/api-client';
 import { useCallback, useMemo, useState } from 'react';
 import { courseAdminApi } from '../api/courseApi';
-import { toErrorMessage } from '../api/errorMessage';
+import { toErrorMessage, unwrap } from '../api/errorMessage';
 
 /** 실패하면 서버 메시지를 담아 던진다. 화면은 message를 그대로 보여 주면 된다. */
 export class AdminActionError extends Error {}
@@ -30,10 +30,10 @@ export interface AdminCourseActions {
 export function useAdminCourseActions(): AdminCourseActions {
   const [pendingCount, setPendingCount] = useState(0);
 
-  const run = useCallback(async <T,>(call: () => Promise<{ data: T }>): Promise<T> => {
+  const run = useCallback(async <T,>(call: () => Promise<{ data: { data?: T | null } }>): Promise<T> => {
     setPendingCount((n) => n + 1);
     try {
-      return (await call()).data;
+      return unwrap(await call());
     } catch (e) {
       throw new AdminActionError(toErrorMessage(e));
     } finally {

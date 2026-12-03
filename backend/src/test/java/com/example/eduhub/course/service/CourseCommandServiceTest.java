@@ -8,6 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import com.example.corp.common.error.BizException;
 import com.example.eduhub.course.domain.Course;
 import com.example.eduhub.course.domain.CourseSession;
 import com.example.eduhub.course.domain.CourseStatus;
@@ -16,10 +17,7 @@ import com.example.eduhub.course.dto.CourseDetailResponse;
 import com.example.eduhub.course.dto.CourseRequest;
 import com.example.eduhub.course.dto.SessionRequest;
 import com.example.eduhub.course.dto.SessionResponse;
-import com.example.eduhub.course.exception.CourseClosedException;
-import com.example.eduhub.course.exception.CourseNotFoundException;
-import com.example.eduhub.course.exception.SessionClosedException;
-import com.example.eduhub.course.exception.SessionNotFoundException;
+import com.example.eduhub.course.exception.CourseErrorCode;
 import com.example.eduhub.course.repository.CourseRepository;
 import com.example.eduhub.course.repository.CourseSessionRepository;
 import java.time.LocalDate;
@@ -82,7 +80,8 @@ class CourseCommandServiceTest {
     given(courseRepository.findById(9L)).willReturn(Optional.empty());
 
     assertThatThrownBy(() -> service.updateCourse(9L, new CourseRequest("a", "b", null)))
-        .isInstanceOf(CourseNotFoundException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", CourseErrorCode.COURSE_NOT_FOUND);
   }
 
   @Test
@@ -92,7 +91,8 @@ class CourseCommandServiceTest {
     given(courseRepository.findById(1L)).willReturn(Optional.of(course));
 
     assertThatThrownBy(() -> service.updateCourse(1L, new CourseRequest("새 제목", "개발", null)))
-        .isInstanceOf(CourseClosedException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", CourseErrorCode.COURSE_CLOSED);
     assertThat(course.getTitle()).isEqualTo("Java 기초");
   }
 
@@ -137,7 +137,9 @@ class CourseCommandServiceTest {
   void closeCourse_notFound() {
     given(courseRepository.findById(9L)).willReturn(Optional.empty());
 
-    assertThatThrownBy(() -> service.closeCourse(9L)).isInstanceOf(CourseNotFoundException.class);
+    assertThatThrownBy(() -> service.closeCourse(9L))
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", CourseErrorCode.COURSE_NOT_FOUND);
   }
 
   // ---- 회차 ----
@@ -177,7 +179,8 @@ class CourseCommandServiceTest {
     given(courseRepository.findById(9L)).willReturn(Optional.empty());
 
     assertThatThrownBy(() -> service.createSession(9L, new SessionRequest(DATE, "본사", 5)))
-        .isInstanceOf(CourseNotFoundException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", CourseErrorCode.COURSE_NOT_FOUND);
   }
 
   @Test
@@ -187,7 +190,8 @@ class CourseCommandServiceTest {
     given(courseRepository.findById(1L)).willReturn(Optional.of(course));
 
     assertThatThrownBy(() -> service.createSession(1L, new SessionRequest(DATE, "본사", 5)))
-        .isInstanceOf(CourseClosedException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", CourseErrorCode.COURSE_CLOSED);
     verify(courseSessionRepository, never()).save(any());
   }
 
@@ -215,7 +219,8 @@ class CourseCommandServiceTest {
     givenSession(1L, 10L, session);
 
     assertThatThrownBy(() -> service.updateSession(1L, 10L, new SessionRequest(DATE, "온라인", 50)))
-        .isInstanceOf(SessionClosedException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", CourseErrorCode.SESSION_CLOSED);
     assertThat(session.getCapacity()).isEqualTo(20);
   }
 
@@ -224,7 +229,8 @@ class CourseCommandServiceTest {
     given(courseRepository.existsById(9L)).willReturn(false);
 
     assertThatThrownBy(() -> service.updateSession(9L, 10L, new SessionRequest(DATE, "a", 1)))
-        .isInstanceOf(CourseNotFoundException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", CourseErrorCode.COURSE_NOT_FOUND);
   }
 
   @Test
@@ -233,7 +239,8 @@ class CourseCommandServiceTest {
     given(courseSessionRepository.findByIdAndCourseId(99L, 1L)).willReturn(Optional.empty());
 
     assertThatThrownBy(() -> service.updateSession(1L, 99L, new SessionRequest(DATE, "a", 1)))
-        .isInstanceOf(SessionNotFoundException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", CourseErrorCode.SESSION_NOT_FOUND);
   }
 
   @Test
@@ -264,7 +271,8 @@ class CourseCommandServiceTest {
     given(courseSessionRepository.findByIdAndCourseId(99L, 1L)).willReturn(Optional.empty());
 
     assertThatThrownBy(() -> service.closeSession(1L, 99L))
-        .isInstanceOf(SessionNotFoundException.class);
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", CourseErrorCode.SESSION_NOT_FOUND);
   }
 
   private void givenSession(Long courseId, Long sessionId, CourseSession session) {

@@ -1,8 +1,8 @@
 package com.example.eduhub.enrollment.domain;
 
+import com.example.corp.common.error.BizException;
 import com.example.eduhub.course.domain.CourseSession;
-import com.example.eduhub.enrollment.exception.EnrollmentAlreadyCancelledException;
-import com.example.eduhub.enrollment.exception.EnrollmentNotCancellableException;
+import com.example.eduhub.enrollment.exception.EnrollmentErrorCode;
 import java.time.LocalDateTime;
 import javax.persistence.Column;
 import javax.persistence.Entity;
@@ -66,10 +66,10 @@ public class Enrollment {
   /** 취소할 수 있는 상태인지 검사한다. 이미 취소됐거나 확정·대기가 아니면 예외. */
   public void checkCancellable() {
     if (status == EnrollmentStatus.CANCELLED) {
-      throw new EnrollmentAlreadyCancelledException(id);
+      throw new BizException(EnrollmentErrorCode.ENROLLMENT_ALREADY_CANCELLED);
     }
     if (status != EnrollmentStatus.CONFIRMED && status != EnrollmentStatus.WAITING) {
-      throw new EnrollmentNotCancellableException(id, status);
+      throw new BizException(EnrollmentErrorCode.ENROLLMENT_NOT_CANCELLABLE);
     }
   }
 

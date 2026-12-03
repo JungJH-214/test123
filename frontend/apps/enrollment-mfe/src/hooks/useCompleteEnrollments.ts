@@ -1,6 +1,6 @@
 import type { CompletionResponse } from '@eduhub/api-client';
 import { useCallback, useState } from 'react';
-import { rosterApi, toErrorMessage } from '@eduhub/api-client';
+import { rosterApi, toErrorMessage, unwrap } from '@eduhub/api-client';
 
 export interface UseCompleteEnrollmentsResult {
   submitting: boolean;
@@ -24,7 +24,7 @@ export function useCompleteEnrollments(sessionId: number): UseCompleteEnrollment
       setError(null);
       setResult(null);
       try {
-        const { data } = await rosterApi.complete({ sessionId, completionRequest: { employeeIds } });
+        const data = unwrap(await rosterApi.complete({ sessionId, completionRequest: { employeeIds } }));
         setResult(data);
         return true;
       } catch (e) {

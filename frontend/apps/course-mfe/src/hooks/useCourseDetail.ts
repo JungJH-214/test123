@@ -1,6 +1,7 @@
 import type { CourseDetailResponse } from '@eduhub/api-client';
 import { useCallback, useEffect, useState } from 'react';
 import { courseApi } from '../api/courseApi';
+import { unwrap } from '../api/errorMessage';
 
 export interface UseCourseDetailResult {
   data: CourseDetailResponse | null;
@@ -49,7 +50,7 @@ export function useCourseDetail(id: number): UseCourseDetailResult {
       .getCourse({ id })
       .then((response) => {
         if (!cancelled) {
-          setResult({ data: response.data, loading: false, error: null, notFound: false });
+          setResult({ data: unwrap(response), loading: false, error: null, notFound: false });
         }
       })
       .catch((e: unknown) => {

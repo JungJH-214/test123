@@ -2,6 +2,7 @@ package com.example.eduhub.enrollment;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.corp.common.error.BizException;
 import com.example.eduhub.course.domain.Course;
 import com.example.eduhub.course.domain.CourseSession;
 import com.example.eduhub.course.repository.CourseRepository;
@@ -9,7 +10,7 @@ import com.example.eduhub.course.repository.CourseSessionRepository;
 import com.example.eduhub.enrollment.domain.Enrollment;
 import com.example.eduhub.enrollment.domain.EnrollmentStatus;
 import com.example.eduhub.enrollment.dto.CompletionResponse;
-import com.example.eduhub.enrollment.exception.SessionFullException;
+import com.example.eduhub.enrollment.exception.EnrollmentErrorCode;
 import com.example.eduhub.enrollment.repository.EnrollmentRepository;
 import com.example.eduhub.enrollment.service.EnrollmentCommandService;
 import com.example.eduhub.enrollment.service.RosterService;
@@ -120,10 +121,7 @@ class RosterCompletionPgTest {
     List<Throwable> errors = runConcurrently(tasks);
 
     // 정원이 차면 SessionFullException(409)이 나는 것은 정상이다.
-    assertThat(
-            errors.stream()
-                .filter(e -> !(e instanceof SessionFullException))
-                .collect(Collectors.toList()))
+    assertThat(errors.stream().filter(e -> !isSessionFull(e)).collect(Collectors.toList()))
         .isEmpty();
     long confirmed = count(sessionId, EnrollmentStatus.CONFIRMED);
     long completed = count(sessionId, EnrollmentStatus.COMPLETED);
@@ -192,5 +190,13 @@ class RosterCompletionPgTest {
     }
     assertThat(finished).as("60초 안에 모든 요청이 끝나야 한다").isTrue();
     return new ArrayList<>(errors);
+  }
+
+  private static boolean isCode(Throwable e, EnrollmentErrorCode code) {
+    return e instanceof BizException && ((BizException) e).code() == code;
+  }
+
+  private static boolean isSessionFull(Throwable e) {
+    return isCode(e, EnrollmentErrorCode.SESSION_FULL);
   }
 }
