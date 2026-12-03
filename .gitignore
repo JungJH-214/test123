@@ -36,6 +36,8 @@ desktop.ini
 
 # ===== 환경변수 =====
 .env
+.env.*
+!.env.example
 
 # ===== Claude Code 개인 설정 =====
 .claude/settings.local.json

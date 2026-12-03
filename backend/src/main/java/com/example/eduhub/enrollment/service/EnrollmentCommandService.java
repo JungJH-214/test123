@@ -1,19 +1,16 @@
 package com.example.eduhub.enrollment.service;
 
+import com.example.corp.common.error.BizException;
 import com.example.eduhub.common.time.BusinessTime;
 import com.example.eduhub.course.domain.CourseSession;
-import com.example.eduhub.course.exception.SessionClosedException;
-import com.example.eduhub.course.exception.SessionNotFoundException;
+import com.example.eduhub.course.exception.CourseErrorCode;
 import com.example.eduhub.course.repository.CourseSessionRepository;
 import com.example.eduhub.enrollment.domain.Enrollment;
 import com.example.eduhub.enrollment.domain.EnrollmentStatus;
 import com.example.eduhub.enrollment.dto.EnrollmentResponse;
 import com.example.eduhub.enrollment.event.ConfirmReason;
 import com.example.eduhub.enrollment.event.EnrollmentConfirmedEvent;
-import com.example.eduhub.enrollment.exception.CancelDeadlinePassedException;
-import com.example.eduhub.enrollment.exception.DuplicateEnrollmentException;
-import com.example.eduhub.enrollment.exception.EnrollmentNotFoundException;
-import com.example.eduhub.enrollment.exception.SessionFullException;
+import com.example.eduhub.enrollment.exception.EnrollmentErrorCode;
 import com.example.eduhub.enrollment.repository.EnrollmentConstraints;
 import com.example.eduhub.enrollment.repository.EnrollmentRepository;
 import java.time.Clock;
@@ -59,13 +56,13 @@ public class EnrollmentCommandService {
     CourseSession session =
         courseSessionRepository
             .findByIdForUpdate(sessionId)
-            .orElseThrow(() -> new SessionNotFoundException(sessionId));
+            .orElseThrow(() -> new BizException(CourseErrorCode.SESSION_NOT_FOUND));
     if (session.isClosed()) {
-      throw new SessionClosedException(sessionId);
+      throw new BizException(CourseErrorCode.SESSION_CLOSED);
     }
     if (enrollmentRepository.existsBySessionIdAndEmployeeIdAndStatusNot(
         sessionId, employeeId, EnrollmentStatus.CANCELLED)) {
-      throw new DuplicateEnrollmentException(sessionId, employeeId);
+      throw new BizException(EnrollmentErrorCode.ENROLLMENT_DUPLICATE);
     }
     fillSeatsFromWaiting(session);
     Decision decision = decide(session);
@@ -86,17 +83,17 @@ public class EnrollmentCommandService {
     Long sessionId =
         enrollmentRepository
             .findSessionIdByIdAndEmployeeId(enrollmentId, employeeId)
-            .orElseThrow(() -> new EnrollmentNotFoundException(enrollmentId));
+            .orElseThrow(() -> new BizException(EnrollmentErrorCode.ENROLLMENT_NOT_FOUND));
     CourseSession session =
         courseSessionRepository
             .findByIdForUpdate(sessionId)
-            .orElseThrow(() -> new SessionNotFoundException(sessionId));
+            .orElseThrow(() -> new BizException(CourseErrorCode.SESSION_NOT_FOUND));
     Enrollment enrollment =
         enrollmentRepository
             .findByIdAndEmployeeId(enrollmentId, employeeId)
-            .orElseThrow(() -> new EnrollmentNotFoundException(enrollmentId));
+            .orElseThrow(() -> new BizException(EnrollmentErrorCode.ENROLLMENT_NOT_FOUND));
     if (session.isClosed()) {
-      throw new SessionClosedException(sessionId);
+      throw new BizException(CourseErrorCode.SESSION_CLOSED);
     }
     enrollment.checkCancellable();
     checkDeadline(session);
@@ -110,7 +107,7 @@ public class EnrollmentCommandService {
   private void checkDeadline(CourseSession session) {
     LocalDate today = LocalDate.now(clock.withZone(BusinessTime.ZONE));
     if (today.isAfter(session.getStartDate().minusDays(1))) {
-      throw new CancelDeadlinePassedException(session.getStartDate());
+      throw new BizException(EnrollmentErrorCode.CANCEL_DEADLINE_PASSED);
     }
   }
 
@@ -152,7 +149,7 @@ public class EnrollmentCommandService {
     if (waiting < session.getCapacity() / 2) {
       return new Decision(EnrollmentStatus.WAITING, waiting);
     }
-    throw new SessionFullException(id);
+    throw new BizException(EnrollmentErrorCode.SESSION_FULL);
   }
 
   private static final class Decision {
@@ -170,7 +167,7 @@ public class EnrollmentCommandService {
       return enrollmentRepository.saveAndFlush(enrollment);
     } catch (DataIntegrityViolationException e) {
       if (EnrollmentConstraints.isActiveUniqueViolation(e)) {
-        throw new DuplicateEnrollmentException(sessionId, employeeId);
+        throw new BizException(EnrollmentErrorCode.ENROLLMENT_DUPLICATE);
       }
       throw e;
     }

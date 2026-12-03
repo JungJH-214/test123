@@ -8,14 +8,14 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import com.example.corp.common.error.BizException;
 import com.example.eduhub.auth.domain.Employee;
 import com.example.eduhub.auth.domain.Role;
 import com.example.eduhub.auth.dto.LoginRequest;
 import com.example.eduhub.auth.dto.LoginResponse;
 import com.example.eduhub.auth.dto.UserResponse;
-import com.example.eduhub.auth.exception.InvalidCredentialsException;
+import com.example.eduhub.auth.exception.AuthErrorCode;
 import com.example.eduhub.auth.repository.EmployeeRepository;
-import com.example.eduhub.common.error.UnauthorizedException;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -64,7 +64,8 @@ class AuthServiceTest {
     given(passwordEncoder.matches("bad", "HASH")).willReturn(false);
 
     assertThatThrownBy(() -> authService.login(new LoginRequest("E0001", "bad")))
-        .isInstanceOf(InvalidCredentialsException.class)
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", AuthErrorCode.INVALID_CREDENTIALS)
         .hasMessage("사번 또는 비밀번호가 올바르지 않습니다.");
     verify(jwtIssuer, never()).issue(any());
   }
@@ -74,7 +75,8 @@ class AuthServiceTest {
     given(employeeRepository.findByEmployeeNo("X")).willReturn(Optional.empty());
 
     assertThatThrownBy(() -> authService.login(new LoginRequest("X", "pw")))
-        .isInstanceOf(InvalidCredentialsException.class)
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", AuthErrorCode.INVALID_CREDENTIALS)
         .hasMessage("사번 또는 비밀번호가 올바르지 않습니다.");
     verify(passwordEncoder).matches(eq("pw"), eq("DUMMY"));
     verify(jwtIssuer, never()).issue(any());
@@ -96,8 +98,7 @@ class AuthServiceTest {
     given(employeeRepository.findById(99L)).willReturn(Optional.empty());
 
     assertThatThrownBy(() -> authService.me(99L))
-        .isInstanceOf(UnauthorizedException.class)
-        .extracting("code")
-        .isEqualTo("UNAUTHORIZED");
+        .isInstanceOf(BizException.class)
+        .hasFieldOrPropertyWithValue("code", AuthErrorCode.UNAUTHORIZED);
   }
 }

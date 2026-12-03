@@ -22,11 +22,13 @@ import { DUMMY_BASE_URL, assertParamExists, setApiKeyToObject, setBasicAuthToObj
 // @ts-ignore
 import { BASE_PATH, COLLECTION_FORMATS, type RequestArgs, BaseAPI, RequiredError, operationServerMap } from '../base';
 // @ts-ignore
-import type { CourseDetailResponse } from '../model';
+import type { ApiResponse } from '../model';
 // @ts-ignore
-import type { ErrorResponse } from '../model';
+import type { ApiResponseCourseDetailResponse } from '../model';
 // @ts-ignore
-import type { PageResponseCourseSummaryResponse } from '../model';
+import type { ApiResponsePageResponseCourseSummaryResponse } from '../model';
+// @ts-ignore
+import type { ApiResponseVoid } from '../model';
 /**
  * CourseApi - axios parameter creator
  */
@@ -137,7 +139,7 @@ export const CourseApiFp = function(configuration?: Configuration) {
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async getCourse(id: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<CourseDetailResponse>> {
+        async getCourse(id: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ApiResponseCourseDetailResponse>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.getCourse(id, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['CourseApi.getCourse']?.[localVarOperationServerIndex]?.url;
@@ -154,7 +156,7 @@ export const CourseApiFp = function(configuration?: Configuration) {
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async getCourses(keyword?: string, category?: string, page?: number, size?: number, sort?: Array<string>, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<PageResponseCourseSummaryResponse>> {
+        async getCourses(keyword?: string, category?: string, page?: number, size?: number, sort?: Array<string>, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ApiResponsePageResponseCourseSummaryResponse>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.getCourses(keyword, category, page, size, sort, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['CourseApi.getCourses']?.[localVarOperationServerIndex]?.url;
@@ -176,7 +178,7 @@ export const CourseApiFactory = function (configuration?: Configuration, basePat
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getCourse(requestParameters: CourseApiGetCourseRequest, options?: RawAxiosRequestConfig): AxiosPromise<CourseDetailResponse> {
+        getCourse(requestParameters: CourseApiGetCourseRequest, options?: RawAxiosRequestConfig): AxiosPromise<ApiResponseCourseDetailResponse> {
             return localVarFp.getCourse(requestParameters.id, options).then((request) => request(axios, basePath));
         },
         /**
@@ -186,7 +188,7 @@ export const CourseApiFactory = function (configuration?: Configuration, basePat
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getCourses(requestParameters: CourseApiGetCoursesRequest = {}, options?: RawAxiosRequestConfig): AxiosPromise<PageResponseCourseSummaryResponse> {
+        getCourses(requestParameters: CourseApiGetCoursesRequest = {}, options?: RawAxiosRequestConfig): AxiosPromise<ApiResponsePageResponseCourseSummaryResponse> {
             return localVarFp.getCourses(requestParameters.keyword, requestParameters.category, requestParameters.page, requestParameters.size, requestParameters.sort, options).then((request) => request(axios, basePath));
         },
     };

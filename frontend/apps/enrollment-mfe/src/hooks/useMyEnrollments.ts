@@ -1,6 +1,6 @@
 import type { MyEnrollmentResponse, MyEnrollmentsStatusEnum } from '@eduhub/api-client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { enrollmentApi } from '@eduhub/api-client';
+import { enrollmentApi, unwrap } from '@eduhub/api-client';
 
 export interface UseMyEnrollmentsResult {
   data: MyEnrollmentResponse[] | null;
@@ -34,7 +34,7 @@ export function useMyEnrollments(status?: MyEnrollmentsStatusEnum): UseMyEnrollm
       .myEnrollments({ status })
       .then((response) => {
         if (!cancelled) {
-          setResult({ data: response.data, loading: false, error: null });
+          setResult({ data: unwrap(response), loading: false, error: null });
         }
       })
       .catch((e: unknown) => {

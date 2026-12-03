@@ -1,6 +1,6 @@
 import type { RosterResponse } from '@eduhub/api-client';
 import { useCallback, useEffect, useState } from 'react';
-import { rosterApi, toErrorMessage } from '@eduhub/api-client';
+import { rosterApi, toErrorMessage, unwrap } from '@eduhub/api-client';
 
 export interface UseRosterResult {
   data: RosterResponse | null;
@@ -43,7 +43,7 @@ export function useRoster(sessionId: number): UseRosterResult {
       .getRoster({ sessionId })
       .then((response) => {
         if (!cancelled) {
-          setState({ ...EMPTY, data: response.data });
+          setState({ ...EMPTY, data: unwrap(response) });
         }
       })
       .catch((e: unknown) => {

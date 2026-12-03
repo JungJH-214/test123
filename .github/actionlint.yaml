@@ -1,0 +1,4 @@
+# actionlint가 self-hosted runner의 사용자 라벨을 오류로 보지 않게 한다
+self-hosted-runner:
+  labels:
+    - eduhub-staging

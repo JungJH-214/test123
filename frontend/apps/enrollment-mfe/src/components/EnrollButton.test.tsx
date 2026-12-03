@@ -40,7 +40,7 @@ function renderButton(onEnrolled?: () => void) {
 }
 
 function apiError(status: number, code: string, message: string) {
-  return Object.assign(new Error(`status ${status}`), { response: { status, data: { code, message } } });
+  return Object.assign(new Error(`status ${status}`), { response: { status, data: { success: false, error: { code, message } } } });
 }
 
 describe('EnrollButton', () => {
@@ -60,7 +60,7 @@ describe('EnrollButton', () => {
 
   it('대기로 등록되면 대기 순번을 보여 준다', async () => {
     givenUser(EMPLOYEE);
-    enroll.mockResolvedValue({ data: { id: 5, sessionId: 10, status: 'WAITING', waitingNumber: 3 } } as Awaited<
+    enroll.mockResolvedValue({ data: { success: true, data: { id: 5, sessionId: 10, status: 'WAITING', waitingNumber: 3 } } } as Awaited<
       ReturnType<typeof enrollmentApi.enroll>
     >);
     const onEnrolled = vi.fn();
@@ -75,7 +75,7 @@ describe('EnrollButton', () => {
 
   it('확정되면 신청이 확정되었습니다를 보여 준다', async () => {
     givenUser(EMPLOYEE);
-    enroll.mockResolvedValue({ data: { id: 5, sessionId: 10, status: 'CONFIRMED', waitingNumber: null } } as Awaited<
+    enroll.mockResolvedValue({ data: { success: true, data: { id: 5, sessionId: 10, status: 'CONFIRMED', waitingNumber: null } } } as Awaited<
       ReturnType<typeof enrollmentApi.enroll>
     >);
     renderButton();
