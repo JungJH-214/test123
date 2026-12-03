@@ -1,5 +1,5 @@
 ﻿# scripts/deploy-backend.ps1 — 스테이징 PC에서 백엔드 jar를 교체 배포하거나 직전 버전으로 되돌린다
-# 사용 (Windows PowerShell 5.1 이상, 관리자 권한. 보통은 deploy-backend 워크플로우가 실행한다)
+# 사용 (Windows PowerShell 5.1 이상, 관리자 또는 register-backend-task.ps1로 권한을 받은 러너 계정. 보통은 deploy-backend 워크플로우가 실행한다)
 #   새 jar 배포   : .\scripts\deploy-backend.ps1 -Jar <eduhub-<SHA12>.jar 경로>
 #   보관본 재배포 : .\scripts\deploy-backend.ps1 -Version <SHA12>
 #   직전으로 롤백 : .\scripts\deploy-backend.ps1 -Rollback
