@@ -76,6 +76,7 @@ jobs:
           DB_USERNAME: ${{ secrets.DB_USERNAME }}
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
           EDUHUB_JWT_SECRET: ${{ secrets.EDUHUB_JWT_SECRET }}
+          EDUHUB_WEB_ROOT: ${{ vars.EDUHUB_WEB_ROOT }}
         run: |
           $ErrorActionPreference = 'Stop'
           $script = Join-Path $env:GITHUB_WORKSPACE 'scripts\deploy-backend.ps1'

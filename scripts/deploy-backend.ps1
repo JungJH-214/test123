@@ -54,6 +54,8 @@ function Write-Config {
     if ($missing) { throw "환경 변수가 없습니다: $($missing -join ', ') (값은 출력하지 않음)" }
     $lines = @('# deploy-backend.ps1이 만든 파일. 직접 고치지 말고 GitHub Environment(staging) 시크릿을 바꾼 뒤 다시 배포한다')
     foreach ($n in $names) { $lines += "$n=$(Format-Prop ([Environment]::GetEnvironmentVariable($n)))" }
+    # 화면 파일 폴더 (선택, staging 변수). 프론트 배포(deploy-frontend)와 같은 폴더여야 한다
+    if ($env:EDUHUB_WEB_ROOT) { $lines += "EDUHUB_WEB_ROOT=$(Format-Prop $env:EDUHUB_WEB_ROOT)" }
     if (Test-Path $config) { Copy-Item $config $configPrev -Force }
     [System.IO.File]::WriteAllText($config, ($lines -join "`n") + "`n", $utf8NoBom)
 }
