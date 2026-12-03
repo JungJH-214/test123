@@ -105,7 +105,7 @@ jobs:
           EDUHUB_WEB_ROOT: ${{ vars.EDUHUB_WEB_ROOT }}
         run: |
           $ErrorActionPreference = 'Stop'
-          if (-not $env:EDUHUB_WEB_ROOT) { throw 'staging Environment 변수 EDUHUB_WEB_ROOT가 없습니다.' }
+          if (-not $env:EDUHUB_WEB_ROOT) { throw 'staging Environment variable EDUHUB_WEB_ROOT is not set.' }
           $apps = @($env:APPS | ConvertFrom-Json)
           $script = Join-Path $env:GITHUB_WORKSPACE 'scripts\deploy-frontend.ps1'
           if ($env:ROLLBACK -eq 'true') {
@@ -125,6 +125,6 @@ jobs:
           $files = 'shell\index.html', 'mfe\course\remoteEntry.js', 'mfe\enrollment\remoteEntry.js'
           foreach ($f in $files) {
             $p = Join-Path $env:EDUHUB_WEB_ROOT $f
-            if (-not (Test-Path $p)) { throw "진입 파일이 없습니다: $p" }
+            if (-not (Test-Path $p)) { throw "Entry file not found: $p" }
             Write-Host "OK $p"
           }
